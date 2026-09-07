@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Allen Land &amp; Timber HC</title>
+<meta name="theme-color" content="#15201A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ALT Hunt Club">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#15201A; --bg2:#1E2C23; --bg3:#2A3B30; --line:#34473B;
+  --ink:#EDE6D3; --ink2:#AFA890; --ink3:#7C7862;
+  --orange:#FF6A13; --orange2:#C94F08; --bone:#D9CBA8; --moss:#8DB386; --red:#E0574F; --blue:#7FB2D6;
+  --r:14px; --pad:16px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.01em}
+h1{font-size:28px;font-weight:800}
+h2{font-size:20px;font-weight:800}
+h3{font-size:16px;font-weight:700}
+p{margin:0}
+a{color:var(--bone)}
+.muted{color:var(--ink2)} .faint{color:var(--ink3)} .small{font-size:13px} .tiny{font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+.row{display:flex;align-items:center;gap:10px} .between{justify-content:space-between} .wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.stack>*+*{margin-top:12px}
+
+/* app frame */
+#app{display:none;min-height:100vh;padding-bottom:calc(74px + var(--safe-b))}
+#top{position:sticky;top:0;z-index:5;background:linear-gradient(var(--bg) 85%,transparent);padding:calc(10px + var(--safe-t)) var(--pad) 8px;display:flex;align-items:center;gap:10px}
+#top .title{flex:1;min-width:0}
+#top .title h1{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .title .sub{font-size:12px;color:var(--ink2)}
+.iconbtn{width:40px;height:40px;border-radius:12px;background:var(--bg2);display:grid;place-items:center;color:var(--bone);font-size:18px;font-weight:700}
+#view{padding:4px var(--pad) 24px;max-width:720px;margin:0 auto}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0F1712;border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + var(--safe-b))}
+#tabs button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;color:var(--ink3);font-size:11px;font-weight:600}
+#tabs button .ic{font-size:20px;line-height:1}
+#tabs button.on{color:var(--orange)}
+#tabs button.log{color:var(--bg)} #tabs button.log .ic{background:var(--orange);color:#1a1000;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:26px;margin-top:-18px;box-shadow:0 4px 14px rgba(255,106,19,.35)}
+#tabs button.log span:last-child{color:var(--orange)}
+
+/* cards */
+.card{background:var(--bg2);border-radius:var(--r);padding:14px var(--pad)}
+.card.flat{background:transparent;border:1px solid var(--line)}
+.card+.card,.sec+.sec{margin-top:12px}
+.sec-h{display:flex;align-items:baseline;justify-content:space-between;margin:20px 0 8px}
+.sec-h h2{font-size:17px}
+.sec-h .act{font-size:13px;color:var(--bone);font-weight:600}
+hr.line{border:0;border-top:1px solid var(--line);margin:12px 0}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;background:var(--bg3);color:var(--ink);font-weight:700;font-size:16px;text-align:center}
+.btn.primary{background:var(--orange);color:#1a1000}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--bone)}
+.btn.danger{background:transparent;border:1px solid var(--red);color:var(--red)}
+.btn.big{min-height:60px;font-size:18px;width:100%;border-radius:16px}
+.btn.wide{width:100%}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:9px}
+.btn:disabled{opacity:.45}
+.btnrow{display:flex;gap:10px} .btnrow .btn{flex:1}
+
+/* forms */
+.field{display:block;margin-top:12px}
+.field>span{display:block;font-size:13px;color:var(--ink2);margin-bottom:5px;font-weight:600}
+.field .hint{font-size:12px;color:var(--ink3);margin-top:4px;font-weight:400}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=datetime-local],input[type=password],select,textarea{
+  width:100%;max-width:100%;min-height:48px;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:#101A14;color:var(--ink);outline:none;appearance:none;-webkit-appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--bone)}
+textarea{min-height:84px;resize:vertical}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2>*,.grid3>*{min-width:0}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.seg{display:flex;background:#101A14;border:1px solid var(--line);border-radius:11px;padding:3px;gap:3px}
+.seg button{flex:1;min-height:40px;border-radius:8px;font-weight:700;color:var(--ink2);font-size:14px}
+.seg button.on{background:var(--bg3);color:var(--ink)}
+.seg button.on.orange{background:var(--orange);color:#1a1000}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:38px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:#101A14;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.chip.on{background:var(--bone);color:#1a1a12;border-color:var(--bone)}
+.chip.shooter.on{background:var(--orange);border-color:var(--orange);color:#1a1000}
+.check{display:flex;align-items:center;gap:10px;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--orange)}
+
+/* tally tiles — the signature */
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{position:relative;background:var(--bg2);border-radius:14px;padding:10px 10px 8px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;user-select:none;-webkit-user-select:none;border:1px solid transparent}
+.tile.has{border-color:var(--bone)}
+.tile .lbl{font-size:12px;font-weight:700;color:var(--ink2);line-height:1.1}
+.tile .n{font-size:38px;font-weight:800;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.tile .plus{position:absolute;inset:0;border-radius:14px}
+.tile .minus{position:absolute;left:6px;bottom:6px;width:30px;height:30px;border-radius:50%;background:#101A14;color:var(--ink2);font-size:18px;font-weight:800;line-height:1;display:grid;place-items:center;z-index:2}
+.tile.hog{background:#2E2418}
+.tile:active{background:var(--bg3)}
+
+/* lists */
+.list .item{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .item:last-child{border-bottom:0}
+.item .t{font-weight:700} .item .s{font-size:13px;color:var(--ink2)}
+.thumb{width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--bg3);flex:none}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;background:var(--bg3);color:var(--ink)}
+.pill.shooter{background:var(--orange);color:#1a1000} .pill.pass{background:var(--red);color:#fff} .pill.watching{background:var(--bone);color:#1a1a12} .pill.harvested{background:var(--moss);color:#0e1a10}
+.pill.ok{background:var(--moss);color:#0e1a10} .pill.warn{background:var(--red);color:#fff}
+
+/* bars */
+.bar{height:10px;border-radius:5px;background:#101A14;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--bone);border-radius:5px}
+.bar i.o{background:var(--orange)} .bar i.h{background:#B8865A}
+.brow{display:grid;grid-template-columns:110px 1fr 54px;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.brow .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .brow .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* stats */
+.stat{display:flex;flex-direction:column} .stat .v{font-size:26px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums} .stat .k{font-size:12px;color:var(--ink2);margin-top:3px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stats.s3{grid-template-columns:repeat(3,1fr)}
+.target{font-size:12px;color:var(--ink3)}
+
+/* conditions strip (home hero) */
+.now{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;background:linear-gradient(160deg,#243A2C,#16241B);border-radius:18px;padding:16px}
+.now .temp{font-size:54px;font-weight:800;line-height:.95;letter-spacing:-.03em}
+.now .cond{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--bone)}
+.now .moon{text-align:center;min-width:86px}
+.moonglyph{width:64px;height:64px;border-radius:50%;margin:0 auto 6px;position:relative;overflow:hidden;background:#3A4A3F;box-shadow:inset 0 0 0 1px #4d5e51}
+.moonglyph i{position:absolute;inset:0;border-radius:50%;background:var(--bone)}
+.wind{display:inline-flex;align-items:center;gap:4px} .wind b{display:inline-block;transition:transform .2s}
+.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.day{background:var(--bg2);border-radius:12px;padding:10px 12px;font-size:13px} .day b{display:block;font-size:14px} .day .hl{font-size:16px;font-weight:800}
+
+/* misc */
+.photo-wrap{margin-top:12px} .photo-wrap img{width:100%;border-radius:12px;display:block}
+.wall{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wall .card{padding:0;overflow:hidden} .wall img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block} .wall .cap{padding:10px 12px;font-size:13px}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.board .card{padding:0;overflow:hidden} .board img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--bg3)} .board .noimg{aspect-ratio:1;display:grid;place-items:center;font-size:44px;background:var(--bg3)}
+.board .cap{padding:10px 12px}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:var(--bone);color:#1a1a12;padding:10px 16px;border-radius:20px;font-weight:700;font-size:14px;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center}
+.banner{background:#3A2A12;border:1px solid #6b4a1b;color:#F0D9B0;border-radius:12px;padding:10px 14px;font-size:14px}
+.banner.green{background:#1d3324;border-color:#2f5a3a;color:#cfe8c9}
+.timer{font-size:44px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.back{color:var(--bone);font-weight:700;font-size:15px;display:inline-flex;align-items:center;gap:4px;min-height:40px}
+table.tbl{width:100%;border-collapse:collapse;font-size:14px} .tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)} .tbl th{font-size:12px;color:var(--ink2);font-weight:600} .tbl td.n,.tbl th.n{text-align:right;font-variant-numeric:tabular-nums}
+.tbl tr.est td{color:var(--ink2);font-style:italic}
+details{border:1px solid var(--line);border-radius:12px;padding:0 14px} details summary{min-height:48px;display:flex;align-items:center;font-weight:700;cursor:pointer;list-style:none} details summary::-webkit-details-marker{display:none} details summary::after{content:"+";margin-left:auto;font-size:20px;color:var(--ink2)} details[open] summary::after{content:"–"} details .body{padding-bottom:14px} code{background:#101A14;padding:1px 5px;border-radius:5px;font-size:.92em}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px} .kv b{color:var(--ink2);font-weight:600}
+.criteria{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px} .criteria span{padding:4px 10px;border-radius:8px;background:#101A14;font-size:13px;border:1px solid var(--line)} .criteria span.met{border-color:var(--moss);color:var(--moss)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (min-width:600px){.tally{grid-template-columns:repeat(4,1fr)} .board,.wall{grid-template-columns:repeat(3,1fr)}}
+
+/* login */
+#login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:32px var(--pad) calc(32px + var(--safe-b));max-width:440px;margin:0 auto}
+#login .mark{font-size:13px;color:var(--ink2);letter-spacing:.02em}
+#login h1{font-size:34px;margin:6px 0 4px}
+#login .who{margin-top:18px}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="mark">DMAP Club #5702 · Lafayette County, Arkansas</div>
+  <h1>Allen Land &amp; Timber<br>Hunting Club</h1>
+  <p class="muted">Sign in once on this phone and it stays signed in.</p>
+  <div class="who">
+    <label class="field"><span>Who are you?</span>
+      <select id="loginName"></select>
+    </label>
+    <div class="hidden" id="guestNameWrap"><label class="field"><span>Your name</span>
+      <input type="text" id="guestName" placeholder="First and last name" autocomplete="name"></label>
+      <label class="field"><span>Cell (optional — so the club can text you)</span><input type="tel" id="guestPhone" placeholder="501-555-0123" autocomplete="tel"></label>
+    </div>
+    <label class="field"><span>Club code</span>
+      <input type="password" id="loginCode" placeholder="Guest, member, or admin code" autocapitalize="characters" autocomplete="off">
+      <div class="hint">The code you enter sets what you can see. Ask Clint if you don't have one.</div>
+    </label>
+    <div id="loginErr" class="banner hidden" style="margin-top:12px"></div>
+    <button class="btn primary big" style="margin-top:18px" id="loginBtn">Sign in</button>
+    <p class="tiny faint" style="margin-top:16px" id="loginMode"></p>
+  </div>
+</div>
+
+<div id="app">
+  <header id="top">
+    <div class="title"><h1 id="topTitle">Allen Land &amp; Timber HC</h1><div class="sub" id="topSub"></div></div>
+    <button class="iconbtn" id="syncDot" title="Sync status">●</button>
+    <button class="iconbtn" id="meBtn" title="Account"></button>
+  </header>
+  <main id="view"></main>
+  <nav id="tabs"></nav>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script type="module">
+/* ============================================================
+   ALLEN LAND & TIMBER HC — deer season log
+   1) Paste your Firebase config below (see SETUP.md).
+      Until you do, the app runs in "this phone only" mode.
+   ============================================================ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBS82DhZ-cXmBFt7EdM0uNJRe7Ddd0ntzI",
+  authDomain: "alt-hunt-club.firebaseapp.com",
+  projectId: "alt-hunt-club",
+  storageBucket: "alt-hunt-club.firebasestorage.app",
+  messagingSenderId: "456369958376",
+  appId: "1:456369958376:web:0250be9ede8558a77ac85d"
+};
+
+const CLUB = {
+  name:"Allen Land & Timber HC", dmap:"5702", level:2, acres:2791, dmu:"WGCP", zone:15, county:"Lafayette",
+  lat:33.078, lon:-93.743, tz:"America/Chicago",
+  season:"2026-27", seasonStart:"2026-08-01", seasonEnd:"2027-03-01",
+  targets:{does:28, bucksMin:8, bucksMax:9, tags:28},
+  submitBy:"March 15, 2027", biologist:"Garrett Green", biologistPhone:"870-643-1670", biologistEmail:"Garrett@deerassociation.com",
+  mailTo:"AGFC, ATTN: Garrett Green, 7004 Hwy. 67 East, Perrytown, AR 71801",
+  gameCheck:"833-289-2469", cwdHotline:"833-356-0824"
+};
+const DEFAULT_CODES = { guest:"GUEST", member:"ALTHC", admin:"ADMIN5702" };
+const SEED_MEMBERS = ["Clint","Buddy","Cannon","Cole","Davin","Hal","Hayley","Jeena Lee","Ken","Matt","Paul","Randy T","Randy H","Reece","Steven","Thomas","Trey"];
+const SEED_STANDS = ["Dickey's","South Crabtree","North Crabtree","Park Stand","Bud's","Crabtree 20","Dog Pond","Gate","Bottom","10/20","West Corner","Middle","East Corner","TJ's","Turkey","Gator Pond","Sammy's","Deer Club","River Red Neck","River Old Stand"];
+
+const DEER_KEYS=[["spikes","Spikes"],["p34","3–4 pt"],["p56","5–6 pt"],["p78","7–8 pt"],["p9","9+ pt"],["does","Does"],["fawns","Fawns"],["unk","Unknown deer"],["hogs","Hogs"]];
+const OTHER_KEYS=[["bearAdult","Adult bear"],["bearCub","Bear cubs"],["raccoon","Raccoons"],["opossum","Opossums"],["bobcat","Bobcats"],["grayFox","Gray fox"],["redFox","Red fox"],["coyote","Coyotes"],["gobbler","Mature gobblers"],["turkeyOther","Other turkey"],["quail","Quail coveys"]];
+const ALL_KEYS=[...DEER_KEYS,...OTHER_KEYS];
+const BUCK_KEYS=["spikes","p34","p56","p78","p9"];
+const AGES=["0.5","1.5","2.5","3.5","4.5","5.5+","Unknown"];
+const MAINT_TYPES=["Feeder filled","Camera checked / pulled","Stand repair","Lane cleared","Road / gate","Other"];
+
+/* Baseline from the DMAP annual reports (2024 + 2026). 2024-25 is read off the 2026 charts — estimated. */
+const HISTORY=[
+  {season:"2023-24",bucks:5,does:23,hours:268.75,deer10:15.9,doeBuck:1.1,fawnDoe:0.5,lact15:33,lact15n:3,lact25:50,lact25n:19,does35:48,bucks35:20,gbc:102},
+  {season:"2024-25",bucks:3,does:10,hours:null,deer10:14.5,doeBuck:2.2,fawnDoe:0.45,lact15:null,lact15n:null,lact25:90,lact25n:null,does35:null,bucks35:null,gbc:160,est:true},
+  {season:"2025-26",bucks:1,does:18,hours:null,deer10:16.0,doeBuck:2.6,fawnDoe:0.2,lact15:null,lact15n:0,lact25:100,lact25n:14,does35:44,bucks35:100,gbc:146.8}
+];
+const LEDGER_2324=[
+ [1,"Cole Martin","2023-09-23","F","5.5+",117,"N"],[2,"Reese Endsley","2023-10-07","F","0.5",94,"N"],[3,"Thomas Allen","2023-10-07","F","3.5",115,"Y"],[4,"Thomas Allen","2023-10-07","F","2.5",119,"Y"],[5,"Thomas Allen","2023-10-07","F","2.5",109,"N"],[6,"Jackson Jones","2023-10-14","F","2.5",91,"N"],[7,"Thomas Allen","2023-10-14","F","2.5",123,"N"],[8,"Reese Endsley","2023-10-14","F","2.5",113,"Y"],[9,"Conley Evans","2023-10-14","F","4.5",108,"Y"],[10,"Paul Allen","2023-10-15","F","2.5",130,"N"],[11,"Trey Endsley","2023-10-16","F","3.5",105,"N"],[12,"Conley Evans","2023-10-29","F","5.5+",116,"Y"],[13,"Jonah Graham","2023-10-30","F","5.5+",96,"N"],[14,"Thomas Allen","2023-10-30","F","1.5",127,"Y"],[15,"Jackson Jones","2023-10-30","F","3.5",108,"N"],[16,"Jonah Graham","2023-10-31","F","4.5",98,"Y"],[17,"Jonah Graham","2023-10-31","F","1.5",80,"N"],[18,"Jackson Jones","2023-11-04","F","2.5",109,""],[20,"Reese Endsley","2023-11-11","M","Unknown",169,"",11],[21,"Buddy Allen","2023-11-11","M","2.5",152,"",8,13.5,16.0,3.0,94.5],[22,"M. Teale","2023-11-11","F","5.5+",124,"Y"],[23,"Thomas Allen","2023-11-11","F","4.5",114,"Y"],[24,"M. Teale","2023-11-12","F","4.5",120,"Y"],[25,"Thomas Allen","2023-11-19","F","2.5",105,"N"],[26,"Cannon Martin","2023-11-24","F","1.5",82,"N"],[27,"Hal Boggs","2023-12-27","M","5.5+",155,"",9,13.0,17.2,3.2,105.1],[28,"Hal Boggs","2023-12-27","M","1.5",85,"",2,null,5.0,null,null],[29,"Steven Goans","2023-12-28","M","Unknown",183,"",8,16.8,17.8,3.5,107.0]
+].map(r=>({id:"h2324-"+r[0],hist:true,jawbone:r[0],hunter:r[1],date:r[2],species:"deer",sex:r[3],age:r[4],weight:r[5],lactation:r[6]||"",points:r[7]??null,spread:r[8]??null,beam:r[9]??null,circ:r[10]??null,gbc:r[11]??null,stand:""}));
+
+/* ---------- utils ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,"0");
+const localDateStr=d=>{d=d?new Date(d):new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());};
+const localDT=d=>{d=d?new Date(d):new Date();return localDateStr(d)+"T"+pad(d.getHours())+":"+pad(d.getMinutes());};
+const fmtDate=s=>{if(!s)return"";const d=new Date(s.length<=10?s+"T12:00":s);return d.toLocaleDateString("en-US",{month:"short",day:"numeric"});};
+const fmtDateY=s=>{if(!s)return"";const d=new Date(s.length<=10?s+"T12:00":s);return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});};
+const fmtTime=s=>s?new Date(s).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}):"";
+const r1=n=>Math.round(n*10)/10, r2=n=>Math.round(n*100)/100;
+const sum=(a,f)=>a.reduce((t,x)=>t+(Number(f?f(x):x)||0),0);
+const compass=d=>["N","NE","E","SE","S","SW","W","NW"][Math.round(((d%360)+360)%360/45)%8];
+const inSeason=d=>d>=CFG().seasonStart&&d<CFG().seasonEnd;
+const seasonOf=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);return m>=7?`${y}-${String(y+1).slice(2)}`:`${y-1}-${String(y).slice(2)}`;};
+function toast(m,ms=2200){const t=$("#toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add("hidden"),ms);}
+function ampm(iso){const h=new Date(iso).getHours();return h<12?"AM":"PM";}
+
+/* texting: open the phone's Messages app with recipients + body filled in */
+const digits=p=>String(p||"").replace(/\D/g,"");
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function smsLink(nums,body){nums=nums.map(digits).filter(n=>n.length>=10);const b=encodeURIComponent(body||"");if(!nums.length)return null;
+ return isIOS()?`sms:/open?addresses=${nums.join(",")}&body=${b}`:`sms:${nums.join(";")}?body=${b}`;}
+const withPhone=()=>[...DB.col("members")].filter(m=>!m.removed&&digits(m.phone).length>=10).sort((a,b)=>a.name.localeCompare(b.name));
+/* compact SHA-256 (for club codes) */
+function sha256(str){const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+ let H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+ const b=new TextEncoder().encode(str),l=b.length,L=((l+9+63)>>6)<<6,m=new Uint8Array(L);m.set(b);m[l]=0x80;const dv=new DataView(m.buffer);dv.setUint32(L-4,l*8>>>0);dv.setUint32(L-8,Math.floor(l*8/2**32));
+ const rr=(x,n)=>(x>>>n)|(x<<(32-n));const W=new Uint32Array(64);
+ for(let i=0;i<L;i+=64){for(let t=0;t<16;t++)W[t]=dv.getUint32(i+t*4);for(let t=16;t<64;t++){const s0=rr(W[t-15],7)^rr(W[t-15],18)^(W[t-15]>>>3),s1=rr(W[t-2],17)^rr(W[t-2],19)^(W[t-2]>>>10);W[t]=(W[t-16]+s0+W[t-7]+s1)>>>0;}
+  let[a,b2,c,d,e,f,g,h]=H;for(let t=0;t<64;t++){const S1=rr(e,6)^rr(e,11)^rr(e,25),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[t]+W[t])>>>0,S0=rr(a,2)^rr(a,13)^rr(a,22),mj=(a&b2)^(a&c)^(b2&c),t2=(S0+mj)>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b2;b2=a;a=(t1+t2)>>>0;}
+  H=[H[0]+a,H[1]+b2,H[2]+c,H[3]+d,H[4]+e,H[5]+f,H[6]+g,H[7]+h].map(x=>x>>>0);}
+ return H.map(x=>x.toString(16).padStart(8,"0")).join("");}
+const hashCode=c=>sha256("altc:"+String(c).trim().toUpperCase());
+
+/* moon (no network needed) */
+function moon(d=new Date()){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14);let age=((d-ref)/864e5)%syn;if(age<0)age+=syn;const ph=age/syn,illum=Math.round((1-Math.cos(ph*2*Math.PI))/2*100);
+ const name=age<1.85?"New moon":age<5.5?"Waxing crescent":age<9.2?"First quarter":age<12.9?"Waxing gibbous":age<16.6?"Full moon":age<20.3?"Waning gibbous":age<24?"Last quarter":age<27.7?"Waning crescent":"New moon";
+ const grp=age<1.85||age>=27.7?"New":age<5.5||age>=24?"Crescent":age<9.2||age>=20.3?"Quarter":age<12.9||age>=16.6?"Gibbous":"Full";
+ return{age:r1(age),phase:r2(ph),illum,name,grp};}
+function moonGlyph(m){/* lit portion as a clip: crude but readable */const p=m.phase;let style;if(p<=0.5){const w=p*2;style=`clip-path:inset(0 0 0 ${Math.round((1-w)*100)}%)`;}else{const w=(1-p)*2;style=`clip-path:inset(0 ${Math.round((1-w)*100)}% 0 0)`;}return`<div class="moonglyph"><i style="${style}"></i></div>`;}
+
+/* weather — Open-Meteo, free, no key. Cached so it still shows in the stand. */
+const WX_KEY="altc_wx";
+async function fetchWeather(force){const c=JSON.parse(localStorage.getItem(WX_KEY)||"null");if(!force&&c&&Date.now()-c.at<45*60e3)return c;if(!navigator.onLine)return c;
+ const {lat,lon}=CFG();const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,surface_pressure,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=${encodeURIComponent(CLUB.tz)}&forecast_days=4&past_days=1`;
+ try{const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();const w={at:Date.now(),hourly:j.hourly,daily:j.daily};localStorage.setItem(WX_KEY,JSON.stringify(w));return w;}catch(e){return c;}}
+function wxAt(w,iso){if(!w?.hourly)return null;const t=new Date(iso);const key=localDateStr(t)+"T"+pad(t.getHours())+":00";const i=w.hourly.time.indexOf(key);if(i<0)return null;const h=w.hourly;
+ return{temp:Math.round(h.temperature_2m[i]),wind:Math.round(h.wind_speed_10m[i]),windDeg:h.wind_direction_10m[i],windDir:compass(h.wind_direction_10m[i]),pressure:r2(h.surface_pressure[i]*0.02953),precip:h.precipitation_probability[i],code:h.weather_code[i]};}
+function pressureTrend(w,iso){if(!w?.hourly)return"";const a=wxAt(w,iso),b=wxAt(w,new Date(new Date(iso)-3*3600e3).toISOString());if(!a||!b)return"";const d=a.pressure-b.pressure;return d>0.04?"rising":d<-0.04?"falling":"steady";}
+const wxIcon=c=>c==null?"":c<=1?"☀️":c<=3?"⛅":c<=48?"🌫️":c<=67?"🌧️":c<=77?"🌨️":c<=82?"🌦️":"⛈️";
+
+/* ============================================================
+   DATA LAYER — same interface for "this phone only" and Firebase
+   ============================================================ */
+const COLS=["members","stands","sits","harvests","bucks","maint","notes","config"];
+const DB={mode:"local",data:Object.fromEntries(COLS.map(c=>[c,[]])),listeners:[],ready:false,pending:0,
+ on(f){this.listeners.push(f);},emit(){this.listeners.forEach(f=>f());},
+ col(c){return this.data[c];},
+ get(c,id){return this.data[c].find(x=>x.id===id);},
+ async init(){
+  const configured=FIREBASE_CONFIG.apiKey&&!FIREBASE_CONFIG.apiKey.startsWith("PASTE");
+  if(configured){try{await this.initCloud();this.mode="cloud";}catch(e){console.warn("Firebase failed, using local",e);this.initLocal();}}else this.initLocal();
+  await this.seed();this.ready=true;this.emit();},
+ initLocal(){for(const c of COLS)this.data[c]=JSON.parse(localStorage.getItem("altc_"+c)||"[]");},
+ async initCloud(){
+  const {initializeApp}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+  const fs=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+  const app=initializeApp(FIREBASE_CONFIG);
+  const db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})});
+  this.fs=fs;this.db=db;
+  await Promise.all(COLS.map(c=>new Promise((res)=>{let first=true;fs.onSnapshot(fs.collection(db,c),{includeMetadataChanges:true},snap=>{this.data[c]=snap.docs.map(d=>({id:d.id,...d.data()}));this.pending=snap.metadata.hasPendingWrites?1:0;this.emit();if(first){first=false;res();}},err=>{console.error(err);if(first){first=false;res();}});})));},
+ put(c,obj){if(!obj.id)obj.id=uid();obj.updatedAt=new Date().toISOString();
+  const i=this.data[c].findIndex(x=>x.id===obj.id);const merged=i>=0?{...this.data[c][i],...obj}:obj;if(i>=0)this.data[c][i]=merged;else this.data[c].push(merged);
+  if(this.mode==="cloud"){this.fs.setDoc(this.fs.doc(this.db,c,obj.id),merged,{merge:true}).catch(e=>console.error(e));}else localStorage.setItem("altc_"+c,JSON.stringify(this.data[c]));
+  this.emit();return merged;},
+ del(c,id){this.data[c]=this.data[c].filter(x=>x.id!==id);if(this.mode==="cloud")this.fs.deleteDoc(this.fs.doc(this.db,c,id)).catch(e=>console.error(e));else localStorage.setItem("altc_"+c,JSON.stringify(this.data[c]));this.emit();},
+ async seed(){
+  if(!this.data.config.length){this.put("config",{id:"main",codes:{guest:hashCode(DEFAULT_CODES.guest),member:hashCode(DEFAULT_CODES.member),admin:hashCode(DEFAULT_CODES.admin)},targets:CLUB.targets,season:CLUB.season,seasonStart:CLUB.seasonStart,seasonEnd:CLUB.seasonEnd,lat:CLUB.lat,lon:CLUB.lon});}
+  if(!this.data.members.length)SEED_MEMBERS.forEach((n,i)=>this.put("members",{id:"m-"+n.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name:n,role:i===0?"admin":"member",order:i}));
+  if(!this.data.stands.length)SEED_STANDS.forEach((n,i)=>this.put("stands",{id:"s-"+n.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name:n,order:i}));
+ }};
+const CFG=()=>DB.get("config","main")||{codes:{},targets:CLUB.targets,season:CLUB.season,seasonStart:CLUB.seasonStart,seasonEnd:CLUB.seasonEnd,lat:CLUB.lat,lon:CLUB.lon};
+const members=()=>[...DB.col("members")].filter(m=>!m.removed&&m.role!=="guest").sort((a,b)=>a.name.localeCompare(b.name));
+const guests=()=>[...DB.col("members")].filter(m=>!m.removed&&m.role==="guest").sort((a,b)=>a.name.localeCompare(b.name));
+const stands=()=>[...DB.col("stands")].filter(s=>!s.removed).sort((a,b)=>a.name.localeCompare(b.name));
+const standName=id=>DB.get("stands",id)?.name||(id?id:"Whole property");
+const openNotes=()=>[...DB.col("notes")].filter(n=>!n.cleared).sort((a,b)=>(b.at||"").localeCompare(a.at||""));
+const seasonSits=()=>DB.col("sits").filter(s=>s.status==="done"&&inSeason(s.date));
+const seasonHarvests=()=>DB.col("harvests").filter(h=>inSeason(h.date));
+
+/* ---------- session ---------- */
+let ME=JSON.parse(localStorage.getItem("altc_session")||"null");
+const isAdmin=()=>ME?.role==="admin", isMember=()=>ME&&ME.role!=="guest";
+
+/* ---------- analytics ---------- */
+const cnt=(s,k)=>Number(s.counts?.[k])||0;
+const bucksOf=s=>BUCK_KEYS.reduce((t,k)=>t+cnt(s,k),0);
+const deerOf=s=>bucksOf(s)+cnt(s,"does")+cnt(s,"fawns")+cnt(s,"unk");
+function ratios(sits){const hours=sum(sits,s=>s.hours),bucks=sum(sits,bucksOf),does=sum(sits,s=>cnt(s,"does")),fawns=sum(sits,s=>cnt(s,"fawns")),deer=sum(sits,deerOf),hogs=sum(sits,s=>cnt(s,"hogs"));
+ return{hours:r2(hours),bucks,does,fawns,deer,hogs,deer10:hours?r1(deer/hours*10):null,doeBuck:bucks?r1(does/bucks):null,fawnDoe:does?r2(fawns/does):null,sits:sits.length};}
+function groupBy(sits,keyFn){const m={};for(const s of sits){const k=keyFn(s);if(k==null)continue;(m[k]??={sits:0,hours:0,deer:0,hogs:0,bucks:0}).sits++;m[k].hours+=Number(s.hours)||0;m[k].deer+=deerOf(s);m[k].hogs+=cnt(s,"hogs");m[k].bucks+=bucksOf(s);}
+ return Object.entries(m).map(([k,v])=>({key:k,...v,deerHr:v.hours?r2(v.deer/v.hours):0,hogsHr:v.hours?r2(v.hogs/v.hours):0}));}
+const standStats=sits=>groupBy(sits,s=>s.stand).map(x=>({...x,name:standName(x.key)})).sort((a,b)=>b.deerHr-a.deerHr||b.deer-a.deer);
+const tempBand=t=>t==null?null:t<40?"Under 40°":t<50?"40s":t<60?"50s":t<70?"60s":"70°+";
+function gbcCalc(h){const p=+h.points,s=+h.spread,b=+h.beam,c=+h.circ;if(!(p&&s&&b&&c))return null;return r1(s+2*b+8.7*c+6.2*p-26.4);}
+function meetsCriteria(h){if(h.species!=="deer"||h.sex!=="M")return null;const old=["3.5","4.5","5.5+"].includes(h.age);const m=[+h.spread>=15,+h.beam>=18,+h.circ>=3.5];return{age:old,spread:m[0],beam:m[1],circ:m[2],ok:old&&m.filter(Boolean).length>=2};}
+function harvestSummary(hs){const deer=hs.filter(h=>h.species==="deer");const bucks=deer.filter(h=>h.sex==="M"),does=deer.filter(h=>h.sex==="F");const old=a=>["3.5","4.5","5.5+"].includes(a);
+ const lact=(list)=>{const n=list.filter(h=>h.lactation==="Y"||h.lactation==="N");return{n:n.length,pct:n.length?Math.round(n.filter(h=>h.lactation==="Y").length/n.length*100):null};};
+ const g=bucks.map(h=>h.gbc??gbcCalc(h)).filter(x=>x);
+ return{bucks:bucks.length,does:does.length,hogs:hs.filter(h=>h.species==="hog").length,tags:deer.filter(h=>h.dmapTag==="Y").length,
+  bucks35:bucks.length?Math.round(bucks.filter(h=>old(h.age)).length/bucks.length*100):null,does35:does.length?Math.round(does.filter(h=>old(h.age)).length/does.length*100):null,
+  lact15:lact(does.filter(h=>h.age==="1.5")),lact25:lact(does.filter(h=>["2.5","3.5","4.5","5.5+"].includes(h.age))),gbc:g.length?r1(sum(g)/g.length):null,
+  byAge:AGES.map(a=>({age:a,bucks:bucks.filter(h=>h.age===a).length,does:does.filter(h=>h.age===a).length}))};}
+
+/* ---------- photos: shrink on the phone, store inline ---------- */
+function shrinkPhoto(file,max=1000){return new Promise(res=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);let q=0.72,out=c.toDataURL("image/jpeg",q);while(out.length>600000&&q>0.3){q-=0.12;out=c.toDataURL("image/jpeg",q);}URL.revokeObjectURL(url);res(out);};img.onerror=()=>res(null);img.src=url;});}
+
+/* ---------- CSV / export ---------- */
+const csv=rows=>rows.map(r=>r.map(v=>{v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(",")).join("\r\n");
+async function shareFile(name,text,type="text/csv"){const blob=new Blob([text],{type});const file=new File([blob],name,{type});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:name});return;}catch(e){if(e.name==="AbortError")return;}}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);}
+function obsCSV(sits){const head=["Date","# of Hours Hunted",...ALL_KEYS.filter(k=>k[0]!=="hogs").map(k=>"# of "+k[1].replace("–","-")),"# of Feral Hogs","# of Quail Coveys Heard or Seen","Comments","Hunter","Stand"];
+ // DMAP column order: date, hours, spikes, 3-4, 5-6, 7-8, 9+, does, fawns, unknown, adult bear, cubs, raccoons, opossums, bobcats, gray fox, red fox, coyotes, gobblers, other turkey, hogs, quail, comments
+ const order=["spikes","p34","p56","p78","p9","does","fawns","unk","bearAdult","bearCub","raccoon","opossum","bobcat","grayFox","redFox","coyote","gobbler","turkeyOther","hogs","quail"];
+ const names={spikes:"# of Spikes",p34:"# of 3 - 4 Points",p56:"# of 5 - 6 Points",p78:"# of 7 - 8 Points",p9:"# of 9+ Points",does:"# of Does",fawns:"# of Fawns",unk:"# of Unknown Deer",bearAdult:"# of Adult Bear",bearCub:"# of Bear Cubs",raccoon:"# of Raccoons",opossum:"# of Opossums",bobcat:"# of Bobcats",grayFox:"# of Gray Foxes",redFox:"# of Red Foxes",coyote:"# of Coyotes",gobbler:"# of Mature Gobblers",turkeyOther:"# of All Other Turkey",hogs:"# of Feral Hogs",quail:"# of Quail Coveys Heard or Seen"};
+ const rows=[["Date","# of Hours Hunted",...order.map(k=>names[k]),"Comments","Hunter","Stand"]];
+ for(const s of [...sits].sort((a,b)=>a.date.localeCompare(b.date)))rows.push([s.date,s.hours,...order.map(k=>cnt(s,k)),s.notes||"",s.hunter,standName(s.stand)]);
+ const t=ratios(sits);rows.push([]);rows.push(["TOTALS",t.hours,"","","","","",t.does,t.fawns]);rows.push(["Deer per 10 hrs",t.deer10??""]);rows.push(["Does per buck",t.doeBuck??""]);rows.push(["Fawns per doe",t.fawnDoe??""]);
+ rows.unshift(["DMAP Club Name",CLUB.name,"","DMAP Club Number",CLUB.dmap,"","Deer Season",CFG().season,"","County",CLUB.county],[]);return csv(rows);}
+function ledgerCSV(hs){const rows=[["DMAP Club Name",CLUB.name,"","DMAP #",CLUB.dmap,"","Season",CFG().season],[],["Jawbone Number","Hunter Name","Harvest Date","Sex","Age","Live Wt","Wt Type","Lactation","Total Points","Inside Spread","Avg Beam Length","Avg Beam Circ.","Cal. BC Score","DMAP Tag Used","Game Check #","Stand","Notes"]];
+ for(const h of [...hs].filter(h=>h.species==="deer").sort((a,b)=>(a.jawbone||999)-(b.jawbone||999)||a.date.localeCompare(b.date)))rows.push([h.jawbone,h.hunter,h.date,h.sex,h.age,h.weight,h.weightType||"live",h.lactation||"",h.points,h.spread,h.beam,h.circ,h.gbc??gbcCalc(h)??"",h.dmapTag||"",h.gameCheck||"",standName(h.stand),h.notes||""]);return csv(rows);}
+
+/* ============================================================
+   VIEWS
+   ============================================================ */
+const S={tab:"home",view:"home",params:{},stack:[]};
+function nav(view,params={},push=true){if(push)S.stack.push({view:S.view,params:S.params});S.view=view;S.params=params;S.form=null;S.fk=null;render();window.scrollTo(0,0);}
+function back(){const p=S.stack.pop();if(p){S.view=p.view;S.params=p.params;}else{S.view=isMember()?S.tab:"sit";S.params={};}S.form=null;S.fk=null;render();window.scrollTo(0,0);}
+function tab(t){S.tab=t;S.view=t;S.params={};S.stack=[];S.form=null;S.fk=null;render();window.scrollTo(0,0);}
+const backBtn=(label="Back")=>`<button class="back" data-act="back">‹ ${label}</button>`;
+
+let WX=null;
+async function render(){const v=$("#view");if(!DB.ready){v.innerHTML=`<p class="muted" style="padding:40px 0;text-align:center">Loading…</p>`;return;}
+ $("#topSub").textContent=`${CFG().season} season · ${ME.name} (${ME.role})`;$("#meBtn").textContent=ME.name.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();
+ const dot=$("#syncDot");dot.style.color=DB.mode==="local"?"var(--ink3)":navigator.onLine?(DB.pending?"var(--orange)":"var(--moss)"):"var(--red)";dot.title=DB.mode==="local"?"This phone only (Firebase not set up)":navigator.onLine?(DB.pending?"Saving…":"Synced"):"Offline — will sync later";
+ renderTabs();
+ const fn={home:vHome,log:vLog,board:vBoard,trends:vTrends,more:vMore,sit:vSit,harvest:vHarvest,buck:vBuck,maint:vMaint,history:vHistory,settings:vSettings,export:vExport,dmap:vDmap,sitDetail:vSitDetail,harvestDetail:vHarvestDetail,bucks:vBuckList,maintList:vMaintList,members:vMembers,standsAdmin:vStandsAdmin,handbook:vHandbook,note:vNote,text:vText}[S.view]||vHome;
+ v.innerHTML=await fn(S.params);bindView(v);}
+function renderTabs(){const t=$("#tabs");if(!isMember()){t.innerHTML="";t.style.display="none";document.body.style.setProperty("--tabs","0px");$("#app").style.paddingBottom="12px";return;}t.style.display="";
+ const tabs=[["home","⌂","Home"],["board","▣","Board"],["log","+","Log"],["trends","▤","Trends"],["more","≡","More"]];
+ t.innerHTML=tabs.map(([k,ic,l])=>`<button data-tab="${k}" class="${k==="log"?"log":""}${S.tab===k?" on":""}"><span class="ic">${ic}</span><span>${l}</span></button>`).join("");}
+
+/* ---- HOME ---- */
+async function vHome(){WX=await fetchWeather();const now=new Date(),cur=wxAt(WX,now.toISOString()),m=moon(now),tr=pressureTrend(WX,now.toISOString());
+ const today=WX?.daily?WX.daily.time.indexOf(localDateStr()):-1;const d=WX?.daily;
+ const sits=seasonSits(),R=ratios(sits),H=harvestSummary(seasonHarvests()),T=CFG().targets;
+ const active=DB.col("sits").filter(s=>s.status==="active");const mine=active.find(s=>s.hunter===ME.name);
+ const recent=sits.filter(s=>(new Date()-new Date(s.date+"T12:00"))/864e5<=30);const ss=standStats(recent).slice(0,5);const mx=Math.max(...ss.map(x=>x.deerHr),0.01);
+ const shooters=DB.col("bucks").filter(b=>b.status==="shooter"||b.status==="pass").slice(0,6);
+ const open=DB.col("maint").filter(x=>x.needsAttention&&!x.resolved);
+ const pct=(a,b)=>Math.min(100,Math.round(a/b*100));
+ return `
+ <div class="now">
+  <div>${cur?`<div class="temp num">${cur.temp}°</div>
+   <div class="cond"><span class="wind">Wind ${cur.windDir} ${cur.wind} <b style="transform:rotate(${cur.windDeg+180}deg)">↑</b></span><span>${cur.pressure.toFixed(2)} in${tr?" · "+tr:""}</span><span>${cur.precip}% rain</span>${today>=0?`<span>↑ ${fmtTime(d.sunrise[today])} · ↓ ${fmtTime(d.sunset[today])}</span>`:""}</div>`
+   :`<div class="temp" style="font-size:22px">No forecast yet</div><div class="cond muted">Connect once and it'll load for the club.</div>`}
+   <div class="tiny faint" style="margin-top:8px">${WX?"Forecast for the club · updated "+fmtTime(new Date(WX.at)):""}${WX&&!navigator.onLine?" · offline":""}</div></div>
+  <div class="moon">${moonGlyph(m)}<div class="small">${m.name}</div><div class="tiny muted">${m.illum}% lit</div></div>
+ </div>
+ ${d&&today>=0?`<div class="days">${[1,2,3].map(i=>{const j=today+i;if(j>=d.time.length)return"";return`<div class="day"><b>${new Date(d.time[j]+"T12:00").toLocaleDateString("en-US",{weekday:"short"})} ${wxIcon(d.weather_code[j])}</b><span class="hl num">${Math.round(d.temperature_2m_max[j])}°</span> <span class="muted num">${Math.round(d.temperature_2m_min[j])}°</span><div class="muted">${compass(d.wind_speed_10m_max[j]?d.wind_direction_10m_dominant[j]:0)} ${Math.round(d.wind_speed_10m_max[j])} mph · ${d.precipitation_probability_max[j]}%</div></div>`;}).join("")}</div>`:""}
+ <div style="margin-top:14px">${mine?`<button class="btn primary big" data-act="nav" data-view="sit">In the stand at ${esc(standName(mine.stand))} · ${sitClock(mine)}</button>`:`<button class="btn primary big" data-act="nav" data-view="sit">Start a sit</button>`}</div>
+ <div class="btnrow" style="margin-top:10px"><button class="btn ghost" data-act="nav" data-view="text">💬 Text the group</button><button class="btn ghost" data-act="nav" data-view="note">Post a heads-up</button></div>
+ ${headsUpBlock()}
+ ${active.filter(s=>s.hunter!==ME.name).length?`<div class="card flat" style="margin-top:10px"><div class="small muted">In the stand now</div>${active.filter(s=>s.hunter!==ME.name).map(s=>{const m=DB.col("members").find(x=>x.name===s.hunter&&digits(x.phone).length>=10);return`<div class="row between small" style="margin-top:4px"><span><b>${esc(s.hunter)}</b> · ${esc(standName(s.stand))} · since ${fmtTime(s.start)}</span>${m?`<span class="row" style="gap:6px"><button class="btn sm ghost" data-act="textOne" data-id="${m.id}">Text</button><button class="btn sm ghost" data-act="callOne" data-id="${m.id}">Call</button></span>`:""}</div>`;}).join("")}</div>`:""}
+
+ <div class="sec-h"><h2>${CFG().season} season</h2><button class="act" data-act="nav" data-view="history">History</button></div>
+ <div class="card">
+  <div class="stats">
+   <div class="stat"><span class="v num">${H.does}<span class="muted" style="font-size:15px">/${T.does}</span></span><span class="k">Does</span></div>
+   <div class="stat"><span class="v num">${H.bucks}<span class="muted" style="font-size:15px">/${T.bucksMax}</span></span><span class="k">Bucks</span></div>
+   <div class="stat"><span class="v num">${H.hogs}</span><span class="k">Hogs</span></div>
+   <div class="stat"><span class="v num">${R.hours}</span><span class="k">Hours in stand</span></div>
+  </div>
+  <div class="bar" style="margin-top:12px"><i style="width:${pct(H.does,T.does)}%"></i></div><div class="tiny muted" style="margin-top:4px">Doe harvest toward the ${T.does} the biologist asked for (1 per 100 acres)</div>
+  <hr class="line">
+  <div class="stats s3">
+   <div class="stat"><span class="v num">${R.deer10??"—"}</span><span class="k">Deer per 10 hrs</span><span class="target">Last yr 16.0</span></div>
+   <div class="stat"><span class="v num">${R.doeBuck??"—"}</span><span class="k">Does per buck</span><span class="target">Target 1–3</span></div>
+   <div class="stat"><span class="v num">${R.fawnDoe??"—"}</span><span class="k">Fawns per doe</span><span class="target">Target ≥ 0.5</span></div>
+  </div>
+  <div class="tiny faint" style="margin-top:8px">${R.sits} sits logged · ${R.deer} deer and ${R.hogs} hogs seen</div>
+ </div>
+
+ ${shooters.length?`<div class="sec-h"><h2>Know before you shoot</h2><button class="act" data-act="nav" data-view="bucks">Watch list</button></div>
+ <div class="board">${shooters.map(buckCard).join("")}</div>`:`<div class="sec-h"><h2>Watch list</h2><button class="act" data-act="nav" data-view="buck">Add a buck</button></div><div class="card flat muted small">No bucks on the watch list yet. Add a trail cam photo and mark him Shooter, Pass, or Watching so everybody knows.</div>`}
+
+ <div class="sec-h"><h2>Hot stands, last 30 days</h2><button class="act" data-tab="trends">All trends</button></div>
+ <div class="card">${ss.length?ss.map(x=>`<div class="brow"><span class="l">${esc(x.name)}</span><div class="bar"><i style="width:${Math.round(x.deerHr/mx*100)}%"></i></div><span class="v">${x.deerHr}</span></div>`).join("")+`<div class="tiny muted" style="margin-top:6px">Deer seen per hour · ${recent.length} sits</div>`:`<p class="muted small">Log a few sits and this fills in — deer per hour by stand.</p>`}</div>
+ ${open.length?`<div class="card flat" style="margin-top:12px"><div class="row between"><b>${open.length} stand${open.length>1?"s":""} need${open.length>1?"":"s"} attention</b><button class="act" data-act="nav" data-view="maintList">See list</button></div><div class="small muted">${open.slice(0,3).map(x=>esc(standName(x.stand))+": "+esc(x.type)).join(" · ")}</div></div>`:""}
+ <div class="tiny faint" style="margin-top:20px">Ledger, jawbones and observation sheets are due ${CLUB.submitBy}. <button class="act" data-act="nav" data-view="dmap" style="color:var(--bone)">DMAP rules</button></div>`;}
+function guestBoard(){if(isMember())return"";const bs=[...DB.col("bucks")].filter(b=>b.status==="shooter"||b.status==="pass");const T=CFG().targets;
+ return`<div class="card" style="margin:12px 0"><h3>Before you shoot</h3><p class="small" style="margin-top:6px">Does: yes please — the club is trying to take ${T.does} this year. Bucks: 3.5+ years old and two of three — inside spread 15", main beam 18", beam circumference 3.5". When in doubt, let him walk.</p>
+ ${bs.length?`<div class="board" style="margin-top:12px">${bs.map(b=>`<div class="card" style="background:var(--bg3)">${b.photo?`<img src="${b.photo}" alt="">`:`<div class="noimg">🦌</div>`}<div class="cap"><div class="row between"><b>${esc(b.name)}</b><span class="pill ${b.status}">${b.status==="pass"?"Don't shoot":"Shooter"}</span></div><div class="tiny muted">${b.points?b.points+" pt · ":""}${b.stand?esc(standName(b.stand)):""}</div></div></div>`).join("")}</div>`:""}</div>`;}
+function standNotesHtml(standId){const ns=openNotes().filter(n=>!n.stand||n.stand===standId);if(!ns.length)return"";return`<div class="banner" style="margin-top:12px"><b>Heads up</b>${ns.map(n=>`<div style="margin-top:4px">${n.stand?"":"<span class='tiny'>Property · </span>"}${esc(n.text)} <span class="tiny" style="opacity:.75">— ${esc(n.by)}, ${fmtDate(n.at)}</span></div>`).join("")}</div>`;}
+function noteRow(n){return`<div class="item" style="align-items:flex-start"><div class="grow"><div class="t">${esc(standName(n.stand))}</div><div>${esc(n.text)}</div><div class="s">${esc(n.by)} · ${fmtDate(n.at)}</div></div><button class="btn sm ghost" data-act="clearNote" data-id="${n.id}">Clear</button></div>`;}
+function headsUpBlock(){const ns=openNotes();return`<div class="sec-h"><h2>Heads up before you go</h2><button class="act" data-act="nav" data-view="note">Post one</button></div>
+ ${ns.length?`<div class="card list">${ns.slice(0,8).map(noteRow).join("")}${ns.length>8?`<div class="tiny muted" style="padding-top:8px">${ns.length-8} more — clear the old ones as they get handled.</div>`:""}</div>`:`<div class="card flat small muted">Nothing posted. Feeder out of corn, wasps in a stand, does stacked up somewhere — post it here so the next hunter knows.</div>`}`;}
+function sitClock(s){const ms=Date.now()-new Date(s.start);const h=Math.floor(ms/36e5),mn=Math.floor(ms%36e5/6e4);return`${h}:${pad(mn)}`;}
+function buckCard(b){return`<div class="card" data-act="nav" data-view="buck" data-id="${b.id}">${b.photo?`<img src="${b.photo}" alt="">`:`<div class="noimg">🦌</div>`}<div class="cap"><div class="row between"><b>${esc(b.name)}</b><span class="pill ${b.status}">${b.status==="pass"?"Let walk":b.status}</span></div><div class="tiny muted">${b.points?b.points+" pt · ":""}${lastSeen(b)}</div></div></div>`;}
+function lastSeen(b){const s=DB.col("sits").filter(x=>x.buckTags?.includes(b.id)).sort((a,c)=>c.date.localeCompare(a.date))[0];return s?`Seen ${fmtDate(s.date)} · ${standName(s.stand)}`:(b.stand?`First at ${standName(b.stand)}`:"Not tagged in a sit yet");}
+
+/* ---- LOG hub ---- */
+async function vLog(){const mine=DB.col("sits").find(s=>s.status==="active"&&s.hunter===ME.name);
+ return`<h1 style="margin:8px 0 14px">Log</h1><div class="stack">
+ <button class="btn primary big" data-act="nav" data-view="sit">${mine?"Back to my sit · "+esc(standName(mine.stand)):"Start a sit"}</button>
+ <button class="btn big" data-act="nav" data-view="sit" data-manual="1">Log a past sit</button>
+ <button class="btn big" data-act="nav" data-view="harvest">Log a harvest</button>
+ <button class="btn big" data-act="nav" data-view="buck">Add a buck to the watch list</button>
+ <button class="btn big" data-act="nav" data-view="note">Post a heads-up for the next hunter</button>
+ <button class="btn big" data-act="nav" data-view="text">Text the group or somebody</button>
+ <button class="btn big" data-act="nav" data-view="maint">Stand or feeder maintenance</button></div>`;}
+
+/* ---- SIT (the DMAP observation) ---- */
+const DRAFT="altc_draft";
+async function vSit(p){WX=await fetchWeather();let sit=p.id?DB.get("sits",p.id):DB.col("sits").find(s=>s.status==="active"&&s.hunter===ME.name);const manual=!!p.manual||(sit&&sit.status==="done");
+ const last=[...DB.col("sits")].filter(s=>s.hunter===ME.name).sort((a,b)=>(b.start||"").localeCompare(a.start||""))[0];
+ if(!sit&&!manual){if(S.fk!=="sitstart"){S.fk="sitstart";S.form={stand:last?.stand||stands()[0]?.id||""};}
+  const stOpts=stands().map(s=>`<option value="${s.id}" ${s.id===S.form.stand?"selected":""}>${esc(s.name)}</option>`).join("");
+  return`${isMember()?backBtn():`<div class="row between"><b>${esc(ME.name)} · guest</b><button class="act" data-act="signout" style="color:var(--bone)">Sign out</button></div>`}<h1 style="margin:8px 0 4px">Start a sit</h1><p class="muted small">Pick your stand and start the clock. Hours, date, and conditions are logged for you.</p>${guestBoard()}
+  <label class="field"><span>Stand</span><select id="stand">${stOpts}</select></label>
+  <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="addStand">Stand not listed? Add it</button></div>
+  <div id="standNotes">${standNotesHtml(S.form.stand)}</div>
+  <button class="btn primary big" style="margin-top:18px" data-act="startSit">Start now</button>
+  <button class="btn big ghost" style="margin-top:10px" data-act="nav" data-view="sit" data-manual="1">Log a sit I already did</button>
+  ${isMember()?"":`<button class="btn big ghost" style="margin-top:10px" data-act="nav" data-view="harvest">Log a harvest (photo)</button>`}
+  ${last?`<p class="tiny faint" style="margin-top:14px">Last time you hunted ${esc(standName(last.stand))} on ${fmtDate(last.date)}.</p>`:""}
+  ${WX?"":`<p class="tiny faint" style="margin-top:10px">No forecast cached — conditions won't auto-fill until the phone gets signal once.</p>`}`;}
+ const key="sit:"+(sit?.id||"new");if(S.fk===key)sit=S.form;else{if(!sit)sit={id:null,hunter:ME.name,stand:last?.stand||stands()[0]?.id,date:localDateStr(),start:localDT(new Date(Date.now()-3*3600e3)),end:localDT(),counts:{},buckTags:[],notes:"",status:"done",manual:true};S.form=sit;S.fk=key;}
+ const stOpts=stands().map(s=>`<option value="${s.id}" ${s.id===sit.stand?"selected":""}>${esc(s.name)}</option>`).join("");
+ const c=sit.counts||{},wx=sit.wx||{};const tile=(k,l,cls="")=>`<div class="tile ${cls}${c[k]?" has":""}" data-k="${k}"><button class="plus" data-act="inc" data-k="${k}" aria-label="Add ${l}"></button><span class="lbl">${l}</span><span class="n num">${c[k]||0}</span><button class="minus" data-act="dec" data-k="${k}" aria-label="Remove ${l}">–</button></div>`;
+ const bucks=DB.col("bucks").filter(b=>b.status!=="harvested");
+ return`${isMember()?backBtn():`<div class="row between"><b>${esc(ME.name)} · guest</b><button class="act" data-act="signout" style="color:var(--bone)">Sign out</button></div>`}
+ <div class="row between" style="margin:8px 0 6px"><h1>${manual?(sit.id?"Edit sit":"Log a past sit"):"In the stand"}</h1>${!manual?`<span class="timer" id="clock">${sitClock(sit)}</span>`:""}</div>
+ <div class="card">
+  <div class="grid2"><label class="field" style="margin:0"><span>Stand</span><select id="stand">${stOpts}</select></label>
+  ${manual?`<label class="field" style="margin:0"><span>Hunter</span><select id="hunter">${members().map(m=>`<option ${m.name===sit.hunter?"selected":""}>${esc(m.name)}</option>`).join("")}${!members().some(m=>m.name===sit.hunter)?`<option selected>${esc(sit.hunter)}</option>`:""}</select></label>`:`<div class="field" style="margin:0"><span>Started</span><div style="padding-top:10px" class="num">${fmtTime(sit.start)}</div></div>`}</div>
+  ${manual?`<div class="grid2"><label class="field"><span>Start</span><input type="datetime-local" id="start" value="${(sit.start||"").slice(0,16)}"></label><label class="field"><span>End</span><input type="datetime-local" id="end" value="${(sit.end||localDT()).slice(0,16)}"></label></div>`:""}
+  <div class="small muted" style="margin-top:10px">${wx.temp!=null?`At start: ${wx.temp}° · wind ${wx.windDir} ${wx.wind} · ${wx.pressure} in · ${wx.moon}`:(manual?"Conditions fill in from the cached forecast when you save.":"Conditions weren't available at start.")}</div>
+ </div>
+ <div class="sec-h"><h2>What did you see?</h2><span class="tiny muted">Tap to add · – to take away</span></div>
+ <div class="tally">${DEER_KEYS.map(([k,l])=>tile(k,l,k==="hogs"?"hog":"")).join("")}</div>
+ <details style="margin-top:12px"><summary>Other wildlife ${OTHER_KEYS.some(([k])=>c[k])?`<span class="pill" style="margin-left:8px">${OTHER_KEYS.reduce((t,[k])=>t+(c[k]||0),0)}</span>`:""}</summary><div class="body"><div class="tally">${OTHER_KEYS.map(([k,l])=>tile(k,l)).join("")}</div></div></details>
+ ${bucks.length?`<div class="sec-h"><h2>Saw a known buck?</h2></div><div class="chips">${bucks.map(b=>`<button class="chip ${b.status}${(sit.buckTags||[]).includes(b.id)?" on":""}" data-act="tagBuck" data-id="${b.id}">${esc(b.name)}</button>`).join("")}</div>`:""}
+ <label class="field" style="margin-top:16px"><span>Comments</span><textarea id="notes" placeholder="Rut sign, direction they came from, shots heard, anything worth remembering…">${esc(sit.notes||"")}</textarea></label>
+ ${sit.id&&sit.status==="done"?"":`<label class="field"><span>Heads-up for the next hunter (optional)</span><input type="text" id="headsup" value="${esc(sit.headsup||"")}" placeholder="Feeder empty · wasps · lots of does…"><div class="hint">Posts to everyone's home screen for this stand.</div></label>`}
+ <label class="btn ghost wide" style="margin-top:14px">📷 Add a photo<input type="file" id="photo" accept="image/*" capture="environment" hidden></label>
+ ${sit.photo?`<div class="photo-wrap"><img src="${sit.photo}" alt=""><button class="btn sm ghost" style="margin-top:8px" data-act="rmPhoto">Remove photo</button></div>`:""}
+ <div style="margin-top:20px" class="stack">
+  <button class="btn primary big" data-act="${manual?"saveSit":"endSit"}">${manual?"Save sit":"End sit and save"}</button>
+  ${sit.id?`<button class="btn danger wide" data-act="discardSit">${manual?"Delete this sit":"Discard sit (nothing saved)"}</button>`:""}
+ </div>`;}
+
+/* ---- HARVEST (the DMAP data ledger) ---- */
+async function vHarvest(p){const key="harvest:"+(p.id||"new");let h;if(S.fk===key)h=S.form;else{h=p.id?{...DB.get("harvests",p.id)}:{species:"deer",hunter:ME.name,date:localDateStr(),stand:DB.col("sits").filter(s=>s.hunter===ME.name).sort((a,b)=>(b.start||"").localeCompare(a.start||""))[0]?.stand||"",sex:"F",age:"",weightType:"live",lactation:"",dmapTag:""};S.form=h;S.fk=key;}
+ const stOpts=stands().map(s=>`<option value="${s.id}" ${s.id===h.stand?"selected":""}>${esc(s.name)}</option>`).join("");
+ const hasLedger=h.age||h.weight||h.lactation||h.jawbone||h.gameCheck||h.spread||h.beam||h.circ||h.dmapTag;
+ return`${backBtn()}<h1 style="margin:8px 0 4px">${p.id?"Edit harvest":"Log a harvest"}</h1><p class="muted small">Quick version — the paper ledger is still the official DMAP record. Photo and points are all we need here.</p>
+ <div class="seg" style="margin-top:12px"><button data-set="species" data-v="deer" class="${h.species==="deer"?"on":""}">Deer</button><button data-set="species" data-v="hog" class="${h.species==="hog"?"on":""}">Hog</button></div>
+ <div class="field" style="margin-top:12px"><div class="seg"><button data-set="sex" data-v="F" class="${h.sex==="F"?"on":""}">${h.species==="hog"?"Sow":"Doe"}</button><button data-set="sex" data-v="M" class="${h.sex==="M"?"on":""}">${h.species==="hog"?"Boar":"Buck"}</button></div></div>
+ ${h.sex==="M"&&h.species==="deer"?`<label class="field"><span>Points</span><input type="number" inputmode="numeric" id="points" value="${h.points??""}" placeholder="Optional"></label>`:""}
+ <label class="btn ghost wide" style="margin-top:14px">📷 Add a photo<input type="file" id="photo" accept="image/*" capture="environment" hidden></label>
+ ${h.photo?`<div class="photo-wrap"><img src="${h.photo}" alt=""><button class="btn sm ghost" style="margin-top:8px" data-act="rmPhoto">Remove photo</button></div>`:""}
+ <div class="grid2"><label class="field"><span>Hunter</span><select id="hunter">${members().map(m=>`<option ${m.name===h.hunter?"selected":""}>${esc(m.name)}</option>`).join("")}${!members().some(m=>m.name===h.hunter)?`<option selected>${esc(h.hunter)}</option>`:""}</select></label>
+ <label class="field"><span>Date</span><input type="date" id="date" value="${h.date}"></label></div>
+ <label class="field"><span>Stand</span><select id="stand"><option value="">—</option>${stOpts}</select></label>
+ <label class="field"><span>Notes</span><textarea id="notes" placeholder="Anything worth remembering — how he came in, which buck off the watch list, etc.">${esc(h.notes||"")}</textarea></label>
+ ${h.species==="deer"?`<details style="margin-top:16px" ${hasLedger?"open":""}><summary>Ledger details (optional)</summary><div class="body"><p class="tiny muted" style="margin-bottom:6px">Only if you want it in the app too — usually the admin copies these from the paper ledger so the herd-health numbers work.</p>
+  <div class="field"><span>Age class</span><div class="chips">${AGES.map(a=>`<button class="chip ${h.age===a?"on":""}" data-set="age" data-v="${a}">${a}</button>`).join("")}${h.age?`<button class="chip" data-set="age" data-v="">clear</button>`:""}</div></div>
+  <div class="grid2"><label class="field"><span>Weight (lb)</span><input type="number" inputmode="decimal" id="weight" value="${h.weight??""}"></label><div class="field"><span>&nbsp;</span><div class="seg"><button data-set="weightType" data-v="live" class="${h.weightType!=="dressed"?"on":""}">Live</button><button data-set="weightType" data-v="dressed" class="${h.weightType==="dressed"?"on":""}">Dressed</button></div></div></div>
+  ${h.sex==="F"?`<div class="field"><span>Lactating?</span><div class="seg"><button data-set="lactation" data-v="Y" class="${h.lactation==="Y"?"on":""}">Yes</button><button data-set="lactation" data-v="N" class="${h.lactation==="N"?"on":""}">No</button><button data-set="lactation" data-v="" class="${!h.lactation?"on":""}">—</button></div></div>
+  <div class="field"><span>Tag used</span><div class="seg"><button data-set="dmapTag" data-v="Y" class="${h.dmapTag==="Y"?"on orange":""}">DMAP</button><button data-set="dmapTag" data-v="N" class="${h.dmapTag==="N"?"on":""}">License</button><button data-set="dmapTag" data-v="" class="${!h.dmapTag?"on":""}">—</button></div></div>`
+  :`<div class="grid2"><label class="field"><span>Inside spread (in)</span><input type="number" inputmode="decimal" step="0.125" id="spread" value="${h.spread??""}"></label><label class="field"><span>Avg main beam (in)</span><input type="number" inputmode="decimal" step="0.125" id="beam" value="${h.beam??""}"></label><label class="field"><span>Avg beam circ. (in)</span><input type="number" inputmode="decimal" step="0.125" id="circ" value="${h.circ??""}"></label></div><div id="gbcBox" class="card flat" style="margin-top:12px"></div>`}
+  <div class="grid2"><label class="field"><span>Jawbone #</span><input type="number" inputmode="numeric" id="jawbone" value="${h.jawbone??""}"></label><label class="field"><span>Game check #</span><input type="text" id="gameCheck" value="${esc(h.gameCheck||"")}"></label></div>
+ </div></details>`:""}
+ <div class="stack" style="margin-top:20px"><button class="btn primary big" data-act="saveHarvest">Save harvest</button>${p.id?`<button class="btn danger wide" data-act="delHarvest">Delete</button>`:""}</div>`;}
+function gbcBox(h){const g=gbcCalc(h),m=meetsCriteria(h);const box=$("#gbcBox");if(!box)return;box.innerHTML=`<div class="row between"><span class="muted small">Est. gross B&amp;C</span><b class="num" style="font-size:22px">${g??"—"}</b></div>
+ <div class="criteria"><span class="${m?.age?"met":""}">3.5+ yrs</span><span class="${m?.spread?"met":""}">Spread ≥ 15</span><span class="${m?.beam?"met":""}">Beam ≥ 18</span><span class="${m?.circ?"met":""}">Circ ≥ 3.5</span></div>
+ <div class="tiny muted" style="margin-top:8px">${m?.ok?"Meets club quality-buck criteria (3.5+ and two of three).":"Club criteria: 3.5+ years old and any two of the three antler measurements."}</div>`;}
+
+/* ---- BUCK watch list ---- */
+async function vBuck(p){const key="buck:"+(p.id||"new");let b;if(S.fk===key)b=S.form;else{b=p.id?{...DB.get("bucks",p.id)}:{name:"",status:"watching",points:"",notes:"",stand:"",addedBy:ME.name};S.form=b;S.fk=key;}
+ const sightings=p.id?DB.col("sits").filter(s=>s.buckTags?.includes(p.id)).sort((a,c)=>c.date.localeCompare(a.date)):[];
+ return`${backBtn()}<h1 style="margin:8px 0 4px">${p.id?esc(b.name):"Add a buck"}</h1><p class="muted small">So nobody has to guess in the stand.</p>
+ <label class="field"><span>Name or nickname</span><input type="text" id="name" value="${esc(b.name)}" placeholder="e.g. Split Brow, Big 10, Crabtree 8"></label>
+ <div class="field"><span>Status</span><div class="seg"><button data-set="status" data-v="shooter" class="${b.status==="shooter"?"on orange":""}">Shooter</button><button data-set="status" data-v="pass" class="${b.status==="pass"?"on":""}">Let him walk</button><button data-set="status" data-v="watching" class="${b.status==="watching"?"on":""}">Watching</button><button data-set="status" data-v="harvested" class="${b.status==="harvested"?"on":""}">Harvested</button></div></div>
+ <div class="grid2"><label class="field"><span>Points (est.)</span><input type="number" inputmode="numeric" id="points" value="${b.points??""}"></label><label class="field"><span>Where he's been seen</span><select id="stand"><option value="">—</option>${stands().map(s=>`<option value="${s.id}" ${s.id===b.stand?"selected":""}>${esc(s.name)}</option>`).join("")}</select></label></div>
+ <label class="field"><span>Notes</span><textarea id="notes" placeholder="Age guess, when he shows on camera, why he's a pass…">${esc(b.notes||"")}</textarea></label>
+ <label class="btn ghost wide" style="margin-top:14px">📷 Add a trail cam or sighting photo<input type="file" id="photo" accept="image/*" hidden></label>
+ ${b.photo?`<div class="photo-wrap"><img src="${b.photo}" alt=""><button class="btn sm ghost" style="margin-top:8px" data-act="rmPhoto">Remove photo</button></div>`:""}
+ ${sightings.length?`<div class="sec-h"><h2>Tagged in ${sightings.length} sit${sightings.length>1?"s":""}</h2></div><div class="card list">${sightings.slice(0,10).map(s=>`<div class="item" data-act="nav" data-view="sitDetail" data-id="${s.id}"><div class="grow"><div class="t">${esc(standName(s.stand))}</div><div class="s">${fmtDate(s.date)} · ${esc(s.hunter)} · ${ampm(s.start)}${s.wx?.windDir?" · wind "+s.wx.windDir:""}</div></div></div>`).join("")}</div>`:""}
+ <div class="stack" style="margin-top:20px"><button class="btn primary big" data-act="saveBuck">Save</button>${p.id?`<button class="btn danger wide" data-act="delBuck">Remove from list</button>`:""}</div>`;}
+async function vNote(p){const key="note:new";let n;if(S.fk===key)n=S.form;else{n={stand:"",text:"",by:ME.name};S.form=n;S.fk=key;}
+ return`${backBtn()}<h1 style="margin:8px 0 4px">Heads up</h1><p class="muted small">Shows on everyone's home screen until somebody clears it.</p>
+ <label class="field"><span>Stand</span><select id="stand"><option value="">Whole property</option>${stands().map(s=>`<option value="${s.id}" ${s.id===n.stand?"selected":""}>${esc(s.name)}</option>`).join("")}</select></label>
+ <label class="field"><span>What should the next hunter know?</span><textarea id="text" placeholder="Feeder's empty · wasp nest under the seat · 6 does at last light · road washed out past the gate">${esc(n.text)}</textarea></label>
+ <button class="btn primary big" style="margin-top:18px" data-act="saveNote">Post it</button>`;}
+async function vText(p){const key="text:"+(p.to||"all");let t;if(S.fk===key)t=S.form;else{t={to:p.to?[p.to]:withPhone().filter(m=>m.role!=="guest").map(m=>m.id),body:p.body||""};S.form=t;S.fk=key;}
+ const all=withPhone(),mem=all.filter(m=>m.role!=="guest"),gs=all.filter(m=>m.role==="guest");const noPhone=members().filter(m=>digits(m.phone).length<10);
+ const chip=m=>`<button class="chip ${t.to.includes(m.id)?"on":""}" data-act="toggleTo" data-id="${m.id}">${esc(m.name)}</button>`;
+ const groups=CFG().textGroups||[];const same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+ return`${backBtn()}<h1 style="margin:8px 0 4px">Text</h1><p class="muted small">Pick who, type it, and your Messages app opens with everything filled in. You hit send.</p>
+ <div class="tiny muted" style="margin:14px 0 6px">Quick picks</div>
+ <div class="chips"><button class="chip ${same(t.to,mem.map(m=>m.id))?"on":""}" data-act="toAll">Everybody</button>${gs.length?`<button class="chip ${same(t.to,all.map(m=>m.id))?"on":""}" data-act="toAllPlus">Everybody + guests</button>`:""}${groups.map((g,i)=>`<button class="chip ${same(t.to,g.ids)?"on":""}" data-act="toGroup" data-i="${i}">${esc(g.name)}</button>`).join("")}<button class="chip" data-act="toNone">Clear</button></div>
+ <div class="tiny muted" style="margin:14px 0 6px">Or tap names · ${t.to.length} picked</div>
+ <div class="chips">${mem.map(chip).join("")}</div>
+ ${gs.length?`<div class="tiny muted" style="margin:12px 0 6px">Guests who left a number</div><div class="chips">${gs.map(chip).join("")}</div>`:""}
+ ${noPhone.length?`<p class="tiny faint" style="margin-top:10px">No number on file: ${noPhone.map(m=>esc(m.name)).join(", ")}. ${isAdmin()?"Add them in Admin settings › Members.":"They can add it under More."}</p>`:""}
+ <div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="saveGroup" ${t.to.length<2?"disabled":""}>Save these ${t.to.length} as a group</button>${groups.length?`<button class="btn sm ghost" data-act="rmGroup">Remove a group</button>`:""}</div>
+ <label class="field"><span>Message</span><textarea id="body" placeholder="Corn's in the barn — grab a bag on your way in">${esc(t.body)}</textarea></label>
+ <button class="btn primary big" style="margin-top:16px" data-act="sendText">Open in Messages</button>
+ <p class="tiny faint" style="margin-top:10px">One text to several people opens as a group message. iPhone caps groups around 30; Android varies by phone.</p>`;}
+async function vBuckList(){const bs=[...DB.col("bucks")].sort((a,b)=>["shooter","pass","watching","harvested"].indexOf(a.status)-["shooter","pass","watching","harvested"].indexOf(b.status));
+ return`${backBtn()}<div class="row between" style="margin:8px 0 12px"><h1>Watch list</h1><button class="btn sm primary" data-act="nav" data-view="buck">Add buck</button></div>${bs.length?`<div class="board">${bs.map(buckCard).join("")}</div>`:`<p class="muted">Nothing yet.</p>`}`;}
+
+/* ---- MAINTENANCE ---- */
+async function vMaint(p){const key="maint:"+(p.id||"new");let m;if(S.fk===key)m=S.form;else{m=p.id?{...DB.get("maint",p.id)}:{stand:"",date:localDateStr(),by:ME.name,type:MAINT_TYPES[0],notes:"",needsAttention:false};S.form=m;S.fk=key;}
+ return`${backBtn()}<h1 style="margin:8px 0 12px">Stand &amp; feeder work</h1>
+ <label class="field"><span>Stand</span><select id="stand">${stands().map(s=>`<option value="${s.id}" ${s.id===m.stand?"selected":""}>${esc(s.name)}</option>`).join("")}</select></label>
+ <div class="grid2"><label class="field"><span>Date</span><input type="date" id="date" value="${m.date}"></label><label class="field"><span>Who</span><select id="by">${members().map(x=>`<option ${x.name===m.by?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label></div>
+ <div class="field"><span>What</span><div class="chips">${MAINT_TYPES.map(t=>`<button class="chip ${m.type===t?"on":""}" data-set="type" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>
+ <label class="field"><span>Notes</span><textarea id="notes" placeholder="Feeder at 50%, strap frayed, camera card pulled…">${esc(m.notes||"")}</textarea></label>
+ <label class="check"><input type="checkbox" id="needs" ${m.needsAttention?"checked":""}> <span>Still needs attention (shows on Home until resolved)</span></label>
+ ${m.needsAttention&&p.id?`<label class="check"><input type="checkbox" id="resolved" ${m.resolved?"checked":""}> <span>Resolved</span></label>`:""}
+ <div class="stack" style="margin-top:20px"><button class="btn primary big" data-act="saveMaint">Save</button>${p.id?`<button class="btn danger wide" data-act="delMaint">Delete</button>`:""}</div>`;}
+async function vMaintList(){const ms=[...DB.col("maint")].sort((a,b)=>b.date.localeCompare(a.date));
+ return`${backBtn()}<div class="row between" style="margin:8px 0 12px"><h1>Maintenance</h1><button class="btn sm primary" data-act="nav" data-view="maint">Add</button></div><div class="card list">${ms.length?ms.map(x=>`<div class="item" data-act="nav" data-view="maint" data-id="${x.id}"><div class="grow"><div class="t">${esc(standName(x.stand))} · ${esc(x.type)}</div><div class="s">${fmtDate(x.date)} · ${esc(x.by)}${x.notes?" · "+esc(x.notes):""}</div></div>${x.needsAttention&&!x.resolved?`<span class="pill warn">Open</span>`:""}</div>`).join(""):`<p class="muted small">Nothing logged yet.</p>`}</div>`;}
+
+/* ---- BOARD: watch list + harvest wall ---- */
+async function vBoard(){const bs=[...DB.col("bucks")].filter(b=>b.status!=="harvested").sort((a,b)=>["shooter","pass","watching"].indexOf(a.status)-["shooter","pass","watching"].indexOf(b.status));
+ const hs=[...DB.col("harvests")].filter(h=>h.photo).sort((a,b)=>b.date.localeCompare(a.date));
+ return`<div class="sec-h" style="margin-top:8px"><h2 style="font-size:22px">Watch list</h2><button class="act" data-act="nav" data-view="buck">Add buck</button></div>
+ ${bs.length?`<div class="board">${bs.map(buckCard).join("")}</div>`:`<div class="card flat muted small">Post trail cam photos here and mark each buck Shooter, Let him walk, or Watching.</div>`}
+ <div class="sec-h"><h2 style="font-size:22px">${CFG().season} wall</h2><button class="act" data-act="nav" data-view="harvest">Log harvest</button></div>
+ ${hs.length?`<div class="wall">${hs.map(h=>`<div class="card" data-act="nav" data-view="harvestDetail" data-id="${h.id}"><img src="${h.photo}" alt=""><div class="cap"><b>${esc(h.hunter)}</b><div class="muted">${h.species==="hog"?(h.sex==="M"?"Boar":"Hog"):(h.sex==="M"?(h.points?h.points+"-pt buck":"Buck"):"Doe")} · ${fmtDate(h.date)}${h.stand?" · "+esc(standName(h.stand)):""}</div></div></div>`).join("")}</div>`:`<div class="card flat muted small">Harvest photos show up here. Add one when you log a harvest.</div>`}`;}
+
+/* ---- TRENDS ---- */
+function bars(rows,valKey="deerHr",unit=""){if(!rows.length)return`<p class="muted small">Not enough sits yet.</p>`;const mx=Math.max(...rows.map(r=>r[valKey]),0.01);return rows.map(r=>`<div class="brow"><span class="l">${esc(r.label??r.key)}</span><div class="bar"><i class="${valKey==="hogsHr"?"h":""}" style="width:${Math.round(r[valKey]/mx*100)}%"></i></div><span class="v">${r[valKey]}${unit}</span></div>`).join("");}
+async function vTrends(){const all=seasonSits();let sits=all;const f=S.params.f||"season";if(f==="30")sits=all.filter(s=>(new Date()-new Date(s.date+"T12:00"))/864e5<=30);
+ const F=S.params.flt||{};const opts={
+  stand:standStats(sits).map(x=>[x.key,x.name]),
+  wind:["N","NE","E","SE","S","SW","W","NW"].filter(w=>sits.some(s=>s.wx?.windDir===w)).map(w=>[w,w+" wind"]),
+  temp:["Under 40°","40s","50s","60s","70°+"].filter(t=>sits.some(s=>tempBand(s.wx?.temp)===t)).map(t=>[t,t]),
+  moon:["New","Crescent","Quarter","Gibbous","Full"].filter(m=>sits.some(s=>s.wx?.moonGrp===m)).map(m=>[m,m+" moon"]),
+  tod:[["AM","Mornings"],["PM","Evenings"]],trend:[["rising","Rising barometer"],["steady","Steady barometer"],["falling","Falling barometer"]].filter(([t])=>sits.some(s=>s.wx?.trend===t))};
+ const unfiltered=sits.length;
+ if(F.stand)sits=sits.filter(s=>s.stand===F.stand);
+ if(F.wind)sits=sits.filter(s=>s.wx?.windDir===F.wind);
+ if(F.temp)sits=sits.filter(s=>tempBand(s.wx?.temp)===F.temp);
+ if(F.moon)sits=sits.filter(s=>s.wx?.moonGrp===F.moon);
+ if(F.tod)sits=sits.filter(s=>s.start&&ampm(s.start)===F.tod);
+ if(F.trend)sits=sits.filter(s=>s.wx?.trend===F.trend);
+ const anyF=Object.values(F).some(Boolean);
+ const sel=(k,label)=>`<select data-flt="${k}" style="min-height:40px;padding:6px 30px 6px 10px;font-size:14px;width:auto;background-position:calc(100% - 16px) 17px,calc(100% - 11px) 17px"><option value="">${label}</option>${opts[k].map(([v,l])=>`<option value="${v}" ${F[k]===v?"selected":""}>${l}</option>`).join("")}</select>`;
+ const filterBar=`<div class="chips" style="margin:0 0 12px">${sel("stand","Any stand")}${sel("wind","Any wind")}${sel("temp","Any temp")}${sel("moon","Any moon")}${sel("tod","AM + PM")}${sel("trend","Any barometer")}${anyF?`<button class="chip" data-act="clearFlt">✕ Clear</button>`:""}</div>
+ ${anyF?`<div class="banner green small" style="margin-bottom:12px">Showing ${sits.length} of ${unfiltered} sits that match. Every chart below is computed from just those sits.</div>`:""}`;
+ const ss=standStats(sits);const R=ratios(sits);
+ const am=groupBy(sits,s=>s.start?ampm(s.start):null).map(x=>({...x,label:x.key==="AM"?"Morning":"Evening"}));
+ const wind=groupBy(sits,s=>s.wx?.windDir||null).sort((a,b)=>b.deerHr-a.deerHr);
+ const temp=groupBy(sits,s=>tempBand(s.wx?.temp)).sort((a,b)=>["Under 40°","40s","50s","60s","70°+"].indexOf(a.key)-["Under 40°","40s","50s","60s","70°+"].indexOf(b.key));
+ const moonG=groupBy(sits,s=>s.wx?.moonGrp||null).sort((a,b)=>["New","Crescent","Quarter","Gibbous","Full"].indexOf(a.key)-["New","Crescent","Quarter","Gibbous","Full"].indexOf(b.key));
+ const pr=groupBy(sits,s=>s.wx?.trend||null);
+ const weeks=groupBy(sits,s=>{const d=(new Date(s.date+"T12:00")-new Date(CFG().seasonStart+"T12:00"))/864e5;return "Wk "+(Math.floor(d/7)+1);}).sort((a,b)=>+a.key.slice(3)-+b.key.slice(3));
+ const hunters=groupBy(sits,s=>s.hunter).sort((a,b)=>b.hours-a.hours);
+ const H=harvestSummary(seasonHarvests());
+ const seg=`<div class="seg" style="margin:8px 0 12px"><button class="${f==="season"?"on":""}" data-act="tf" data-f="season">Whole season</button><button class="${f==="30"?"on":""}" data-act="tf" data-f="30">Last 30 days</button></div>`;
+ const memberPart=`<h1 style="margin:8px 0 0">Trends</h1>${seg}${filterBar}
+ <div class="card"><div class="stats s3"><div class="stat"><span class="v num">${R.sits}</span><span class="k">Sits</span></div><div class="stat"><span class="v num">${R.hours}</span><span class="k">Hours</span></div><div class="stat"><span class="v num">${R.deer10??"—"}</span><span class="k">Deer / 10 hrs</span></div></div></div>
+ <div class="sec-h"><h2>Deer per hour by stand</h2></div><div class="card">${bars(ss.map(x=>({...x,label:x.name})))}${anyF&&ss.length?`<div class="tiny faint" style="margin-top:6px">Under these conditions only.</div>`:""}</div>
+ <div class="sec-h"><h2>Hogs per hour by stand</h2></div><div class="card">${bars([...ss].filter(x=>x.hogs).sort((a,b)=>b.hogsHr-a.hogsHr).map(x=>({...x,label:x.name})),"hogsHr")}</div>
+ <div class="sec-h"><h2>Morning vs evening</h2></div><div class="card">${bars(am)}</div>
+ <div class="sec-h"><h2>By wind direction</h2></div><div class="card">${bars(wind)}<div class="tiny faint" style="margin-top:6px">Deer per hour. Wind is what it was when the sit started.</div></div>
+ <div class="sec-h"><h2>Stand detail</h2></div><div class="card" style="padding:6px 10px"><table class="tbl"><tr><th>Stand</th><th class="n">Sits</th><th class="n">Hrs</th><th class="n">Deer</th><th class="n">Bucks</th><th class="n">Hogs</th></tr>${ss.map(x=>`<tr><td>${esc(x.name)}</td><td class="n">${x.sits}</td><td class="n">${r1(x.hours)}</td><td class="n">${x.deer}</td><td class="n">${x.bucks}</td><td class="n">${x.hogs}</td></tr>`).join("")}</table></div>`;
+ const conditionCuts=`<div class="sec-h"><h2>By temperature at start</h2></div><div class="card">${bars(temp)}</div>
+ <div class="sec-h"><h2>By moon</h2></div><div class="card">${bars(moonG)}</div>
+ <div class="sec-h"><h2>By barometer</h2></div><div class="card">${bars(pr)}</div>`;
+ if(!isAdmin())return memberPart+conditionCuts;
+ const hist=HISTORY;const cur={season:CFG().season+" (so far)",bucks:H.bucks,does:H.does,hours:R.hours,deer10:R.deer10,doeBuck:R.doeBuck,fawnDoe:R.fawnDoe,lact15:H.lact15.pct,lact15n:H.lact15.n,lact25:H.lact25.pct,lact25n:H.lact25.n,does35:H.does35,bucks35:H.bucks35,gbc:H.gbc};
+ const v=x=>x==null||Number.isNaN(x)?"—":x;
+ const cell=(val,ok)=>`<td class="n">${v(val)}${val!=null&&ok!=null?` <span class="tiny" style="color:${ok?"var(--moss)":"var(--red)"}">${ok?"●":"●"}</span>`:""}</td>`;
+ return memberPart+`
+ <div class="sec-h" style="margin-top:28px"><h2 style="font-size:20px">Admin: herd health vs. DMAP targets</h2></div>
+ <div class="card" style="padding:6px 10px;overflow-x:auto"><table class="tbl" style="font-size:12px;min-width:640px"><tr><th>Season</th><th class="n">Bucks</th><th class="n">Does</th><th class="n">Deer/10h</th><th class="n">Does:buck<br><span class="faint">1–3</span></th><th class="n">Fawn:doe<br><span class="faint">≥0.5</span></th><th class="n">Lact 1.5<br><span class="faint">15–20%</span></th><th class="n">Lact 2.5+<br><span class="faint">≥60%</span></th><th class="n">Does 3.5+<br><span class="faint">35–45%</span></th><th class="n">Bucks 3.5+<br><span class="faint">>75%</span></th><th class="n">Avg GBC</th></tr>
+ ${[...hist,cur].map(h=>`<tr class="${h.est?"est":""}"><td>${h.season}${h.est?"*":""}</td><td class="n">${v(h.bucks)}</td><td class="n">${v(h.does)}</td><td class="n">${v(h.deer10)}</td>${cell(h.doeBuck,h.doeBuck==null?null:h.doeBuck>=1&&h.doeBuck<=3)}${cell(h.fawnDoe,h.fawnDoe==null?null:h.fawnDoe>=0.5)}${cell(h.lact15==null?null:h.lact15+"%",h.lact15==null?null:h.lact15>=15)}${cell(h.lact25==null?null:h.lact25+"%",h.lact25==null?null:h.lact25>=60)}${cell(h.does35==null?null:h.does35+"%",h.does35==null?null:h.does35>=35&&h.does35<=45)}${cell(h.bucks35==null?null:h.bucks35+"%",h.bucks35==null?null:h.bucks35>75)}<td class="n">${v(h.gbc)}</td></tr>`).join("")}</table>
+ <div class="tiny faint" style="margin-top:8px">* 2024-25 read off the 2026 report charts — estimated. Green dot = on target.</div></div>
+ <div class="sec-h"><h2>Harvest age structure</h2></div><div class="card" style="padding:6px 10px"><table class="tbl"><tr><th>Age</th><th class="n">Bucks</th><th class="n">Does</th></tr>${H.byAge.filter(a=>a.bucks||a.does).map(a=>`<tr><td>${a.age}</td><td class="n">${a.bucks}</td><td class="n">${a.does}</td></tr>`).join("")||`<tr><td colspan=3 class="muted">No deer logged yet.</td></tr>`}</table><div class="tiny faint" style="margin-top:6px">Goal: buck harvest peaks at 3.5; 35–45% of does 3.5+.</div></div>
+ ${conditionCuts}
+ <div class="sec-h"><h2>Week of season</h2></div><div class="card">${bars(weeks)}</div>
+ <div class="sec-h"><h2>Hunter hours</h2></div><div class="card" style="padding:6px 10px"><table class="tbl"><tr><th>Hunter</th><th class="n">Sits</th><th class="n">Hrs</th><th class="n">Deer/hr</th></tr>${hunters.map(x=>`<tr><td>${esc(x.key)}</td><td class="n">${x.sits}</td><td class="n">${r1(x.hours)}</td><td class="n">${x.deerHr}</td></tr>`).join("")}</table></div>`;}
+
+/* ---- MORE ---- */
+async function vMore(){return`<h1 style="margin:8px 0 14px">More</h1><div class="card list">
+ <div class="item" data-act="nav" data-view="history"><div class="grow"><div class="t">Sit &amp; harvest history</div><div class="s">Everything logged, newest first</div></div><span>›</span></div>
+ <div class="item" data-act="nav" data-view="bucks"><div class="grow"><div class="t">Watch list</div><div class="s">All bucks, including harvested</div></div><span>›</span></div>
+ <div class="item" data-act="nav" data-view="maintList"><div class="grow"><div class="t">Maintenance log</div><div class="s">Feeders, cameras, stand repairs</div></div><span>›</span></div>
+ <div class="item" data-act="nav" data-view="dmap"><div class="grow"><div class="t">DMAP rules &amp; deadlines</div><div class="s">Buck criteria, tags, phone numbers</div></div><span>›</span></div>
+ ${isAdmin()?`<div class="item" data-act="nav" data-view="export"><div class="grow"><div class="t">Export for AGFC</div><div class="s">Observation survey and data ledger</div></div><span>›</span></div>
+ <div class="item" data-act="nav" data-view="settings"><div class="grow"><div class="t">Admin settings</div><div class="s">Members, stands, codes, targets</div></div><span>›</span></div>
+ <div class="item" data-act="nav" data-view="handbook"><div class="grow"><div class="t">Admin handbook</div><div class="s">Changing the app · handing it off</div></div><span>›</span></div>`:""}
+ </div>
+ <div class="card flat" style="margin-top:12px"><div class="row between"><div><b>${esc(ME.name)}</b><div class="small muted">${ME.role} · ${DB.mode==="cloud"?"shared club log":"this phone only"}</div></div><button class="btn sm ghost" data-act="signout">Sign out</button></div>
+ <div class="row" style="margin-top:12px"><input type="tel" id="myPhone" class="grow" placeholder="Your cell, so the club can text you" value="${esc(members().find(m=>m.name===ME.name)?.phone||"")}"><button class="btn sm" data-act="savePhone">Save</button></div></div>
+ <p class="tiny faint" style="margin-top:14px">Add this page to your home screen for the full-screen app. Everything you log saves on the phone first and syncs when you have signal.</p>`;}
+
+async function vHistory(){const sits=[...DB.col("sits")].filter(s=>s.status==="done").sort((a,b)=>(b.start||b.date).localeCompare(a.start||a.date));const hs=[...DB.col("harvests"),...LEDGER_2324].sort((a,b)=>b.date.localeCompare(a.date));
+ const which=S.params.w||"sits";const mineOnly=!!S.params.mine;const list=which==="sits"?sits.filter(s=>!mineOnly||s.hunter===ME.name):hs.filter(h=>!mineOnly||h.hunter===ME.name);
+ return`${backBtn()}<h1 style="margin:8px 0 0">History</h1><div class="seg" style="margin:10px 0"><button class="${which==="sits"?"on":""}" data-act="hw" data-w="sits">Sits (${sits.length})</button><button class="${which==="harvests"?"on":""}" data-act="hw" data-w="harvests">Harvests (${hs.length})</button></div>
+ <label class="check"><input type="checkbox" id="mineOnly" ${mineOnly?"checked":""} data-act="mine"> <span>Just mine</span></label>
+ <div class="card list">${list.length?list.slice(0,150).map(x=>which==="sits"?`<div class="item" data-act="nav" data-view="sitDetail" data-id="${x.id}">${x.photo?`<img class="thumb" src="${x.photo}" alt="">`:""}<div class="grow"><div class="t">${esc(standName(x.stand))} · ${deerOf(x)} deer${cnt(x,"hogs")?", "+cnt(x,"hogs")+" hogs":""}</div><div class="s">${fmtDateY(x.date)} · ${esc(x.hunter)} · ${x.hours} hr${x.wx?.temp!=null?" · "+x.wx.temp+"° "+x.wx.windDir:""}</div></div></div>`
+ :`<div class="item" ${x.hist?"":`data-act="nav" data-view="harvestDetail" data-id="${x.id}"`}>${x.photo?`<img class="thumb" src="${x.photo}" alt="">`:""}<div class="grow"><div class="t">${x.species==="hog"?"Hog":(x.sex==="M"?"Buck":"Doe")}${x.age?" · "+x.age:""}${x.weight?" · "+x.weight+" lb":""}${x.gbc||gbcCalc(x)?" · GBC "+(x.gbc||gbcCalc(x)):""}</div><div class="s">${fmtDateY(x.date)} · ${esc(x.hunter)}${x.stand?" · "+esc(standName(x.stand)):""}${x.hist?" · from 2023-24 DMAP ledger":""}${x.dmapTag==="Y"?" · DMAP tag":""}</div></div></div>`).join(""):`<p class="muted small">Nothing here yet.</p>`}</div>`;}
+async function vSitDetail(p){const s=DB.get("sits",p.id);if(!s)return backBtn()+"<p>Not found.</p>";const c=s.counts||{};const canEdit=isAdmin()||s.hunter===ME.name;
+ return`${backBtn()}<h1 style="margin:8px 0 2px">${esc(standName(s.stand))}</h1><p class="muted">${fmtDateY(s.date)} · ${esc(s.hunter)} · ${fmtTime(s.start)}–${fmtTime(s.end)} · ${s.hours} hr</p>
+ ${s.wx?.temp!=null?`<div class="card flat small" style="margin-top:12px">${s.wx.temp}° · wind ${s.wx.windDir} ${s.wx.wind} mph · ${s.wx.pressure} in ${s.wx.trend||""} · ${s.wx.moon} ${s.wx.moonIllum!=null?s.wx.moonIllum+"%":""}</div>`:""}
+ <div class="card" style="margin-top:12px"><div class="kv">${ALL_KEYS.filter(([k])=>c[k]).map(([k,l])=>`<b>${l}</b><span class="num">${c[k]}</span>`).join("")||`<span class="muted">Nothing seen.</span>`}</div>
+ ${s.buckTags?.length?`<hr class="line"><div class="chips">${s.buckTags.map(id=>`<span class="chip">${esc(DB.get("bucks",id)?.name||"?")}</span>`).join("")}</div>`:""}
+ ${s.notes?`<hr class="line"><p>${esc(s.notes)}</p>`:""}${s.photo?`<div class="photo-wrap"><img src="${s.photo}" alt=""></div>`:""}</div>
+ ${canEdit?`<button class="btn wide" style="margin-top:14px" data-act="nav" data-view="sit" data-id="${s.id}">Edit this sit</button>`:""}`;}
+async function vHarvestDetail(p){const h=DB.get("harvests",p.id);if(!h)return backBtn()+"<p>Not found.</p>";const m=meetsCriteria(h),g=h.gbc??gbcCalc(h);const canEdit=isAdmin()||h.hunter===ME.name;
+ return`${backBtn()}<h1 style="margin:8px 0 2px">${esc(h.hunter)} · ${h.species==="hog"?"Hog":(h.sex==="M"?"Buck":"Doe")}</h1><p class="muted">${fmtDateY(h.date)}${h.stand?" · "+esc(standName(h.stand)):""}</p>
+ ${h.photo?`<div class="photo-wrap"><img src="${h.photo}" alt=""></div>`:""}
+ <div class="card" style="margin-top:12px"><div class="kv">${h.age?`<b>Age</b><span>${h.age}</span>`:""}${h.weight?`<b>Weight</b><span>${h.weight} lb ${h.weightType||"live"}</span>`:""}${h.lactation?`<b>Lactating</b><span>${h.lactation==="Y"?"Yes":"No"}</span>`:""}${h.points?`<b>Points</b><span>${h.points}</span>`:""}${h.spread?`<b>Spread</b><span>${h.spread}"</span>`:""}${h.beam?`<b>Main beam</b><span>${h.beam}"</span>`:""}${h.circ?`<b>Circumference</b><span>${h.circ}"</span>`:""}${g?`<b>Est. gross B&amp;C</b><span>${g}</span>`:""}${h.jawbone?`<b>Jawbone #</b><span>${h.jawbone}</span>`:""}${h.gameCheck?`<b>Game check</b><span>${esc(h.gameCheck)}</span>`:""}${h.species==="deer"&&h.sex==="F"?`<b>Tag</b><span>${h.dmapTag==="Y"?"DMAP":"License"}</span>`:""}</div>
+ ${m?`<div class="criteria"><span class="${m.age?"met":""}">3.5+</span><span class="${m.spread?"met":""}">Spread ≥15</span><span class="${m.beam?"met":""}">Beam ≥18</span><span class="${m.circ?"met":""}">Circ ≥3.5</span></div>`:""}
+ ${h.notes?`<hr class="line"><p>${esc(h.notes)}</p>`:""}</div>
+ ${canEdit?`<button class="btn wide" style="margin-top:14px" data-act="nav" data-view="harvest" data-id="${h.id}">Edit</button>`:""}`;}
+
+async function vDmap(){const T=CFG().targets;return`${backBtn()}<h1 style="margin:8px 0 12px">DMAP ${CFG().season}</h1>
+ <div class="card"><h3>Harvest plan from the biologist</h3><div class="kv" style="margin-top:8px"><b>Does</b><span>${T.does} (1 per 100 acres), then reassess</span><b>Bucks</b><span>${T.bucksMin}–${T.bucksMax}, focus on 3.5+</span><b>DMAP tags</b><span>${T.tags} issued — does only, never on an antlered buck</span></div></div>
+ <div class="card"><h3>Quality buck = 3.5+ years and two of three</h3><div class="criteria"><span>Inside spread ≥ 15"</span><span>Main beam ≥ 18"</span><span>Beam circumference ≥ 3.5"</span></div></div>
+ <div class="card"><h3>Every deer, every time</h3><ul class="small" style="margin:8px 0 0;padding-left:18px;line-height:1.6"><li>Check it: <a href="tel:${CLUB.gameCheck}">${CLUB.gameCheck}</a>, agfc.com, or the AGFC app. Put the check number in the log.</li><li>Pull the jawbone, tag it with the same number you log here, hang it to dry.</li><li>Weigh it — live weight preferred, don't estimate.</li><li>Does: cut the udder. Any milk = lactating. Gets hard to tell after Nov 15.</li><li>Antlers to the nearest 1/8".</li></ul></div>
+ <div class="card"><h3>Deadline</h3><p class="small" style="margin-top:6px">Jawbones, data ledger, and observation sheets all together by <b>${CLUB.submitBy}</b>.<br>${esc(CLUB.mailTo)}<br>${CLUB.biologist}: <a href="tel:${CLUB.biologistPhone}">${CLUB.biologistPhone}</a> · ${CLUB.biologistEmail}</p></div>
+ <div class="card"><h3>Safety &amp; misc</h3><ul class="small" style="margin:8px 0 0;padding-left:18px;line-height:1.6"><li>Firearms deer hunts: hunter orange, 400 sq in above the waist plus orange head cover. Orange any time you shoot does with anything but a bow outside modern gun.</li><li>Sick deer: CWD hotline <a href="tel:${CLUB.cwdHotline}">${CLUB.cwdHotline}</a>. Free CWD testing drop-off: Stamps City Complex, 207 E. Antigo, Stamps.</li><li>No DMAP tags during any zone closure.</li><li>Extra deer? Arkansas Hunters Feeding the Hungry, 501-282-0006. Donate 10+ and they'll bring a refrigerated trailer.</li></ul></div>`;}
+
+async function vExport(){const sits=seasonSits(),hs=seasonHarvests();return`${backBtn()}<h1 style="margin:8px 0 4px">Export for AGFC</h1><p class="muted small">Files open in Excel or Numbers. Share to yourself, then print or email to ${CLUB.biologist}.</p>
+ <div class="card" style="margin-top:14px"><h3>Hunter observation survey</h3><p class="small muted" style="margin:4px 0 10px">${sits.length} sits, ${ratios(sits).hours} hours this season. Same columns as the DMAP sheet, plus hunter and stand.</p><button class="btn wide" data-act="exObs">Share observation CSV</button></div>
+ <div class="card"><h3>Data ledger</h3><p class="small muted" style="margin:4px 0 10px">${hs.filter(h=>h.species==="deer").length} deer this season. Only rows with ledger details filled in are useful here — the paper ledger is the official one.</p><button class="btn wide" data-act="exLedger">Share ledger CSV</button></div>
+ <div class="card"><h3>Full backup</h3><p class="small muted" style="margin:4px 0 10px">Everything, all seasons, including photos. Keep a copy after the season.</p><button class="btn wide ghost" data-act="exAll">Share backup JSON</button></div>`;}
+
+/* ---- ADMIN ---- */
+async function vSettings(){const c=CFG();return`${backBtn()}<h1 style="margin:8px 0 12px">Admin settings</h1>
+ <div class="card list"><div class="item" data-act="nav" data-view="members"><div class="grow"><div class="t">Members</div><div class="s">${members().length} on the list</div></div><span>›</span></div><div class="item" data-act="nav" data-view="standsAdmin"><div class="grow"><div class="t">Stands</div><div class="s">${stands().length} stands</div></div><span>›</span></div>
+ <div class="item" data-act="nav" data-view="handbook"><div class="grow"><div class="t">Admin handbook</div><div class="s">How to change the app, and how a new admin takes over</div></div><span>›</span></div></div>
+ <div class="sec-h"><h2>Club codes</h2></div><div class="card"><p class="small muted">Leave blank to keep the current one. Codes aren't case-sensitive.</p><label class="field"><span>Guest code</span><input type="text" id="cGuest" autocapitalize="characters"></label><label class="field"><span>Member code</span><input type="text" id="cMember" autocapitalize="characters"></label><label class="field"><span>Admin code</span><input type="text" id="cAdmin" autocapitalize="characters"></label><button class="btn wide" style="margin-top:12px" data-act="saveCodes">Update codes</button></div>
+ <div class="sec-h"><h2>Season &amp; targets</h2></div><div class="card"><div class="grid2"><label class="field"><span>Season label</span><input type="text" id="season" value="${esc(c.season)}"></label><label class="field"><span>Does target</span><input type="number" id="tDoes" value="${c.targets.does}"></label><label class="field"><span>Season start</span><input type="date" id="sStart" value="${c.seasonStart}"></label><label class="field"><span>Season end</span><input type="date" id="sEnd" value="${c.seasonEnd}"></label><label class="field"><span>Bucks min</span><input type="number" id="tBmin" value="${c.targets.bucksMin}"></label><label class="field"><span>Bucks max</span><input type="number" id="tBmax" value="${c.targets.bucksMax}"></label><label class="field"><span>DMAP tags</span><input type="number" id="tTags" value="${c.targets.tags}"></label></div>
+ <div class="grid2"><label class="field"><span>Property latitude</span><input type="number" step="0.0001" id="lat" value="${c.lat}"></label><label class="field"><span>Longitude</span><input type="number" step="0.0001" id="lon" value="${c.lon}"></label></div><button class="btn wide" style="margin-top:12px" data-act="saveCfg">Save</button></div>
+ <div class="sec-h"><h2>Start fresh</h2></div><div class="card"><p class="small muted">Wipes every sit, harvest, heads-up, and maintenance entry for the whole club — on everyone's phone. Members, stands, codes, targets, and the watch list stay. Use it after testing, before opening day. It cannot be undone, so grab a backup first (More › Export › backup JSON).</p>
+ <button class="btn danger wide" style="margin-top:12px" data-act="wipeSeason">Wipe all logged data</button></div>
+ ${DB.mode==="local"?`<div class="banner" style="margin-top:16px">Running on this phone only. Add the Firebase config in the file (see SETUP.md) to share the log with the club.</div><button class="btn danger wide" style="margin-top:10px" data-act="resetLocal">Erase test data on this phone</button>`:""}`;}
+async function vMembers(){return`${backBtn()}<h1 style="margin:8px 0 12px">Members</h1><div class="card"><div class="row"><input type="text" id="newMember" placeholder="Name (first name is fine)" class="grow"><button class="btn sm primary" data-act="addMember">Add</button></div></div>
+ <div class="card list" style="margin-top:12px">${members().map(m=>`<div class="item"><div class="grow"><div class="t">${esc(m.name)}</div><div class="s">${m.role}</div></div><button class="btn sm ghost" data-act="editPhone" data-id="${m.id}">${digits(m.phone).length>=10?"📱":"No #"}</button><button class="btn sm ghost" data-act="renameMember" data-id="${m.id}">Edit</button><button class="btn sm ghost" data-act="toggleRole" data-id="${m.id}">${m.role==="admin"?"Member":"Admin"}</button><button class="btn sm danger" data-act="rmMember" data-id="${m.id}">✕</button></div>`).join("")}</div><p class="tiny faint" style="margin-top:10px">Edit fixes a misspelling everywhere — past sits and harvests follow the new name. Tap 📱 / No # to set a cell number.</p>
+ ${guests().length?`<div class="sec-h"><h2>Guests who've signed in</h2></div><div class="card list">${guests().map(g=>`<div class="item"><div class="grow"><div class="t">${esc(g.name)}</div><div class="s">${g.phone?esc(g.phone):"no number"}${g.lastSeen?" · last "+fmtDate(g.lastSeen):""}</div></div>${digits(g.phone).length>=10?`<button class="btn sm ghost" data-act="textOne" data-id="${g.id}">Text</button>`:""}<button class="btn sm danger" data-act="rmMember" data-id="${g.id}">✕</button></div>`).join("")}</div>`:""}`;}
+async function vStandsAdmin(){return`${backBtn()}<h1 style="margin:8px 0 12px">Stands</h1><div class="card"><div class="row"><input type="text" id="newStand" placeholder="Stand name" class="grow"><button class="btn sm primary" data-act="addStandAdmin">Add</button></div></div>
+ <div class="card list" style="margin-top:12px">${stands().map(s=>`<div class="item"><div class="grow"><div class="t">${esc(s.name)}</div><div class="s">${s.lat?`Pinned ${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}`:"No GPS pin yet"}</div></div><button class="btn sm ghost" data-act="renameStand" data-id="${s.id}">Edit</button><button class="btn sm ghost" data-act="pinStand" data-id="${s.id}">${s.lat?"Re-pin":"Pin"}</button><button class="btn sm danger" data-act="rmStand" data-id="${s.id}">✕</button></div>`).join("")}</div><p class="tiny faint" style="margin-top:10px">Edit renames it everywhere, past sits included. Removing keeps the name on old sits and heads-ups. Pin saves your current GPS spot as the stand's location.</p>`;}
+
+
+async function vHandbook(){const c=CFG();const h=(t,b)=>`<details><summary>${t}</summary><div class="body small" style="line-height:1.55">${b}</div></details>`;
+ return`${backBtn()}<h1 style="margin:8px 0 4px">Admin handbook</h1><p class="muted small">Everything the next admin needs. Fill in the handoff notes at the bottom — that's what makes a takeover painless.</p>
+ <div class="stack" style="margin-top:14px">
+ ${h("What the app is made of",`Three pieces, all free:<br><br><b>1. The app file</b> — one file, <code>index.html</code>, plus <code>sw.js</code>, <code>manifest.json</code>, and two icons. This is what you edit to change how the app works or looks.<br><br><b>2. The database</b> — a Firebase project (Google). Every sit, harvest, photo, member, stand, and code lives here. It belongs to whichever Google account created it.<br><br><b>3. The link</b> — a GitHub Pages site that serves the files at the club's address. It belongs to whichever GitHub account created it.<br><br>Losing access to #2 or #3 is the only way this app really breaks, which is why the handoff notes below matter.`)}
+ ${h("Day-to-day changes (no code)",`All of these are in <b>More › Admin settings</b> and take effect on everyone's phone the next time it syncs:<br>• Add or remove members, make someone admin<br>• Add, remove, or GPS-pin stands<br>• Change the guest / member / admin codes<br>• New season: season label, start and end dates, the biologist's doe / buck / tag numbers, property location<br>• Cell numbers for texting (members can add their own under More)<br><br>Members can add a stand themselves from the sit screen. Any member can post to the watch list.`)}
+ ${h("Changing the app itself (code)",`<b>What you need:</b> the current <code>index.html</code> (download it from the GitHub repo, or from the backup you keep), a text editor, and the GitHub login.<br><br><b>The easy way:</b> paste the whole <code>index.html</code> into Claude (or a similar AI) and describe the change in plain words — "add a field for arrow vs. rifle," "put turkey season on the home page," "change the orange to green." Ask for the full updated file back, not just a snippet.<br><br><b>Publishing the change:</b><br>1. In the GitHub repo, open <code>index.html</code> › pencil icon › paste the new contents › Commit changes. (Or drag-and-drop upload and let it replace.)<br>2. Open <code>sw.js</code> and change <code>althc-v1</code> to the next number. This is what makes phones fetch the new version instead of the cached one.<br>3. Give it a couple of minutes, then close and reopen the app on your phone.<br><br><b>Before any change:</b> export a full backup (More › Export › backup JSON) and keep the old <code>index.html</code>. If something breaks, put the old file back and bump <code>sw.js</code> again.<br><br><b>Things that are safe to edit by hand near the top of the file:</b> the CLUB block (biologist name, phone, address, deadline text), HISTORY (the past-season numbers in the herd-health table), LEDGER_2324 (the preloaded 2023-24 harvests). The SEED lists only matter the very first time the database is created — after that, members and stands live in the database.`)}
+ ${h("Getting at the raw data",`Go to <b>console.firebase.google.com</b> › the club project › Firestore Database. You'll see folders: sits, harvests, bucks, maint, members, stands, config. You can open any record and fix or delete it by hand. Deleting here is permanent, so export a backup first.<br><br><code>config › main</code> holds the codes (stored scrambled — you can't read them, but you can reset them from Admin settings) and the season targets.`)}
+ ${h("Handing admin to someone else",`1. In Admin settings › Members, make them an admin, and give them the admin code (or set a new one).<br>2. Give them access to the <b>Google account</b> that owns Firebase and the <b>GitHub account</b> that owns the site — either share the logins, or add them: Firebase › Project settings › Users and permissions › Add member (role: Owner); GitHub › repo Settings › Collaborators.<br>3. Make sure the handoff notes below are current, and send them a copy of the latest backup JSON and <code>index.html</code>.<br><br>If the old admin is gone and can't be reached, the app keeps running as long as the Google and GitHub accounts do — nobody has to log into them for it to work. But without access you can't change code or fix data by hand. Worst case, a new admin creates a fresh Firebase project and GitHub site, pastes the new config into the last <code>index.html</code>, and restores from the backup — which is why backups matter.`)}
+ </div>
+ <div class="sec-h"><h2>Handoff notes</h2></div>
+ <div class="card"><p class="small muted">Which Google account owns Firebase, which GitHub account owns the site, the club's app link, who has the admin code, where the backup is kept. <b>Don't put passwords here</b> — every admin can read this.</p>
+ <textarea id="handoff" style="min-height:140px;margin-top:10px" placeholder="Firebase project: alt-hunt-club, owned by ___@gmail.com&#10;GitHub: github.com/___/hunt&#10;App link: https://___.github.io/hunt/&#10;Backup JSON kept in: ___&#10;Admin code known by: ___">${esc(c.handoff||"")}</textarea>
+ <div class="tiny faint" style="margin:6px 0 10px">${c.handoffBy?`Last updated by ${esc(c.handoffBy)} on ${fmtDateY(c.handoffAt)}`:"Not filled in yet"}</div>
+ <button class="btn wide" data-act="saveHandoff">Save notes</button></div>`;}
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+let clockT=null;
+function bindView(v){clearInterval(clockT);const clk=$("#clock");if(clk){const s=DB.col("sits").find(x=>x.status==="active"&&x.hunter===ME.name);if(s)clockT=setInterval(()=>{clk.textContent=sitClock(s);},15000);}
+ // select values that innerHTML can't set
+ if(S.view==="harvest"&&S.form)gbcBox(S.form);
+ const sn=$("#standNotes"),ss=$("#stand");if(sn&&ss)ss.addEventListener("change",()=>{sn.innerHTML=standNotesHtml(ss.value);});
+ v.querySelectorAll("input[type=file]").forEach(inp=>inp.addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;captureInputs();toast("Shrinking photo…");const d=await shrinkPhoto(f);if(!d)return toast("Couldn't read that photo");S.form.photo=d;if(S.view==="sit"&&S.form.id)DB.put("sits",{id:S.form.id,photo:d});render();}));
+ v.querySelectorAll("#points,#spread,#beam,#circ").forEach(i=>i.addEventListener("input",()=>{readHarvestForm();gbcBox(S.form);}));
+ const mine=$("#mineOnly");if(mine)mine.addEventListener("change",()=>{S.params={...S.params,mine:mine.checked};render();});
+ $$("select[data-flt]").forEach(el=>el.addEventListener("change",()=>{const flt={...(S.params.flt||{})};flt[el.dataset.flt]=el.value;S.params={...S.params,flt};render();}));}
+
+function captureInputs(){if(!S.form)return;$$("#view input[id],#view select[id],#view textarea[id]").forEach(el=>{if(el.type==="file"||el.type==="checkbox")return;if(["cGuest","cMember","cAdmin","newMember","newStand","mineOnly"].includes(el.id))return;S.form[el.id]=el.value;});}
+document.addEventListener("click",async e=>{const t=e.target.closest("[data-act],[data-tab],[data-set]");if(!t)return;
+ if(t.dataset.tab){tab(t.dataset.tab);return;}
+ if(t.dataset.set){captureInputs();S.form[t.dataset.set]=t.dataset.v;render();return;}
+ if(["addStand","tagBuck","rmPhoto","saveSit","saveHarvest","saveBuck","saveMaint","endSit"].includes(t.dataset.act))captureInputs();
+ const a=t.dataset.act,id=t.dataset.id;
+ const acts={
+  back,nav:()=>nav(t.dataset.view,{id,manual:t.dataset.manual}),
+  signout:()=>{localStorage.removeItem("altc_session");ME=null;location.reload();},
+  tf:()=>{S.params={...S.params,f:t.dataset.f};render();},
+  clearFlt:()=>{S.params={...S.params,flt:{}};render();},hw:()=>{S.params={...S.params,w:t.dataset.w};render();},
+  addStand:async()=>{const n=prompt("Stand name");if(!n?.trim())return;const s=DB.put("stands",{name:n.trim()});toast("Added "+s.name);S.form={...S.form,stand:s.id};render();},
+  startSit:async()=>{const stand=$("#stand").value;if(!stand)return toast("Pick a stand");const now=new Date();const wx=wxAt(WX,now.toISOString())||{};const m=moon(now);
+   const sit=DB.put("sits",{hunter:ME.name,stand,date:localDateStr(now),start:now.toISOString(),status:"active",counts:{},buckTags:[],notes:"",wx:{...wx,trend:pressureTrend(WX,now.toISOString()),moon:m.name,moonGrp:m.grp,moonIllum:m.illum}});
+   S.form=sit;toast("Clock started. Good luck.");render();},
+  inc:()=>bump(t.dataset.k,1),dec:()=>bump(t.dataset.k,-1),
+  tagBuck:()=>{const s=S.form;s.buckTags=s.buckTags||[];const i=s.buckTags.indexOf(id);if(i>=0)s.buckTags.splice(i,1);else s.buckTags.push(id);if(s.id&&s.status==="active")DB.put("sits",{id:s.id,buckTags:s.buckTags});render();},
+  rmPhoto:()=>{S.form.photo=null;if(S.view==="sit"&&S.form.id)DB.put("sits",{id:S.form.id,photo:null});render();},
+  endSit:()=>{const s=S.form;const end=new Date();const hours=r2((end-new Date(s.start))/36e5);if(hours<0.1&&!confirm("That's under 10 minutes. Save anyway?"))return;
+   DB.put("sits",{id:s.id,end:end.toISOString(),hours,status:"done",stand:$("#stand").value,notes:$("#notes").value.trim(),buckTags:s.buckTags||[],counts:s.counts||{},photo:s.photo||null});postHeadsUp($("#stand").value);S.form=null;toast(`Saved · ${hours} hrs`);isMember()?tab("home"):render();},
+  saveSit:()=>{const s=S.form;const st=new Date($("#start").value),en=new Date($("#end").value);if(!(st<en))return toast("End has to be after start");const hours=r2((en-st)/36e5);const wx=s.wx?.temp!=null?s.wx:(()=>{const w=wxAt(WX,st.toISOString())||{};const m=moon(st);return{...w,trend:pressureTrend(WX,st.toISOString()),moon:m.name,moonGrp:m.grp,moonIllum:m.illum};})();
+   DB.put("sits",{id:s.id||undefined,hunter:$("#hunter")?.value||s.hunter,stand:$("#stand").value,date:localDateStr(st),start:st.toISOString(),end:en.toISOString(),hours,status:"done",counts:s.counts||{},buckTags:s.buckTags||[],notes:$("#notes").value.trim(),photo:s.photo||null,wx,manual:true});postHeadsUp($("#stand").value);S.form=null;toast(`Saved · ${hours} hrs`);isMember()?back():render();},
+  discardSit:()=>{if(!confirm("Delete this sit? This can't be undone."))return;DB.del("sits",S.form.id);S.form=null;toast("Deleted");isMember()?tab("home"):render();},
+  saveHarvest:()=>{readHarvestForm();const h=S.form;if(!h.hunter||!h.date)return toast("Need hunter and date");if(h.species==="deer"&&h.sex==="M")h.gbc=gbcCalc(h);if(h.sex==="M"){h.lactation="";h.dmapTag="";}if(h.species==="hog"){h.age="";h.lactation="";h.dmapTag="";h.points=null;h.spread=h.beam=h.circ=null;h.gbc=null;}
+   DB.put("harvests",h);const b=DB.col("bucks").find(x=>x.status!=="harvested"&&h.sex==="M"&&h.notes&&h.notes.toLowerCase().includes(x.name.toLowerCase()));if(b)DB.put("bucks",{id:b.id,status:"harvested"});
+   S.form=null;toast("Harvest saved");isMember()?tab("board"):nav("sit",{},false);},
+  delHarvest:()=>{if(!confirm("Delete this harvest?"))return;DB.del("harvests",S.form.id);S.form=null;toast("Deleted");isMember()?tab("board"):nav("sit",{},false);},
+  saveBuck:()=>{const b=S.form;b.name=$("#name").value.trim();if(!b.name)return toast("Give him a name");b.points=$("#points").value||"";b.stand=$("#stand").value;b.notes=$("#notes").value.trim();DB.put("bucks",b);S.form=null;toast("Saved");back();},
+  delBuck:()=>{if(!confirm("Remove this buck from the list?"))return;DB.del("bucks",S.form.id);S.form=null;back();},
+  saveMaint:()=>{const m=S.form;m.stand=$("#stand").value;m.date=$("#date").value;m.by=$("#by").value;m.notes=$("#notes").value.trim();m.needsAttention=$("#needs").checked;m.resolved=$("#resolved")?.checked||false;DB.put("maint",m);S.form=null;toast("Saved");back();},
+  delMaint:()=>{if(!confirm("Delete?"))return;DB.del("maint",S.form.id);S.form=null;back();},
+  exObs:()=>shareFile(`ALTHC_observations_${CFG().season}.csv`,obsCSV(seasonSits())),
+  exLedger:()=>shareFile(`ALTHC_ledger_${CFG().season}.csv`,ledgerCSV(seasonHarvests())),
+  exAll:()=>shareFile(`ALTHC_backup_${localDateStr()}.json`,JSON.stringify(DB.data),"application/json"),
+  toggleTo:()=>{const i=S.form.to.indexOf(id);if(i>=0)S.form.to.splice(i,1);else S.form.to.push(id);render();},
+  toAll:()=>{S.form.to=withPhone().filter(m=>m.role!=="guest").map(m=>m.id);render();},toNone:()=>{S.form.to=[];render();},
+  toAllPlus:()=>{S.form.to=withPhone().map(m=>m.id);render();},
+  toGroup:()=>{const g=(CFG().textGroups||[])[+t.dataset.i];if(g){S.form.to=[...g.ids];render();}},
+  saveGroup:()=>{captureInputs();const n=prompt("Name this group (e.g. River guys, Weekend crew)");if(!n?.trim())return;const gs=[...(CFG().textGroups||[])].filter(g=>g.name.toLowerCase()!==n.trim().toLowerCase());gs.push({name:n.trim(),ids:[...S.form.to],by:ME.name});DB.put("config",{id:"main",textGroups:gs});toast(`Saved "${n.trim()}"`);render();},
+  rmGroup:()=>{captureInputs();const gs=CFG().textGroups||[];const n=prompt("Which group to remove?\n"+gs.map(g=>"• "+g.name).join("\n"));if(!n?.trim())return;const left=gs.filter(g=>g.name.toLowerCase()!==n.trim().toLowerCase());if(left.length===gs.length)return toast("No group by that name");DB.put("config",{id:"main",textGroups:left});toast("Removed");render();},
+  sendText:()=>{const body=$("#body").value.trim();const nums=S.form.to.map(id=>DB.get("members",id)?.phone).filter(Boolean);const l=smsLink(nums,body);if(!l)return toast("Pick at least one person with a number");location.href=l;},
+  textOne:()=>{const m=DB.get("members",id);const l=smsLink([m?.phone],"");if(!l)return toast("No number on file for "+(m?.name||"them"));location.href=l;},
+  callOne:()=>{const m=DB.get("members",id);if(digits(m?.phone).length<10)return toast("No number on file");location.href="tel:"+digits(m.phone);},
+  savePhone:()=>{const me=members().find(m=>m.name===ME.name);if(!me)return toast("Guests: your number is saved at sign-in");DB.put("members",{id:me.id,phone:$("#myPhone").value.trim()});toast("Saved");render();},
+  editPhone:()=>{const m=DB.get("members",id);const ph=prompt(`Cell number for ${m.name}`,m.phone||"");if(ph==null)return;DB.put("members",{id,phone:ph.trim()});render();},
+  saveNote:()=>{const t=$("#text").value.trim();if(!t)return toast("Type the heads-up first");const st=$("#stand").value;DB.put("notes",{stand:st,text:t,by:ME.name,at:new Date().toISOString()});S.form=null;toast("Posted");
+   if(isMember()&&withPhone().length&&confirm("Posted. Also text it to the group?"))nav("text",{body:`Heads up${st?" at "+standName(st):""}: ${t} — ${ME.name}`},false);else isMember()?back():render();},
+  clearNote:()=>{DB.put("notes",{id,cleared:true,clearedBy:ME.name,clearedAt:new Date().toISOString()});toast("Cleared");render();},
+  renameMember:()=>{const m=DB.get("members",id);const n=prompt("Name as it should appear",m.name);if(!n||!n.trim()||n.trim()===m.name)return;const nn=n.trim(),old=m.name;DB.put("members",{id,name:nn});
+   for(const c of ["sits","harvests"])DB.col(c).filter(x=>x.hunter===old).forEach(x=>DB.put(c,{id:x.id,hunter:nn}));for(const c of ["maint","notes"])DB.col(c).filter(x=>x.by===old).forEach(x=>DB.put(c,{id:x.id,by:nn}));DB.col("bucks").filter(x=>x.addedBy===old).forEach(x=>DB.put("bucks",{id:x.id,addedBy:nn}));
+   if(ME.name===old){ME.name=nn;localStorage.setItem("altc_session",JSON.stringify(ME));}if(localStorage.getItem("altc_lastname")===old)localStorage.setItem("altc_lastname",nn);toast(`Renamed to ${nn}`);render();},
+  wipeSeason:()=>{const n=DB.col("sits").length+DB.col("harvests").length+DB.col("notes").length+DB.col("maint").length;if(!n)return toast("Nothing to wipe");
+   if(!confirm(`Delete ${n} logged entries for the WHOLE CLUB? Members, stands, codes and the watch list are kept.`))return;
+   if(prompt('This cannot be undone. Type WIPE to confirm.')!=="WIPE")return toast("Not wiped");
+   for(const c of ["sits","harvests","notes","maint"])[...DB.col(c)].forEach(x=>DB.del(c,x.id));
+   if(DB.col("bucks").length&&confirm("Also clear the buck watch list?"))[...DB.col("bucks")].forEach(x=>DB.del("bucks",x.id));
+   toast("Wiped — clean slate");render();},
+  resetLocal:()=>{if(!confirm("Erase all test data on this phone and start clean? (Only affects this phone.)"))return;COLS.forEach(c=>localStorage.removeItem("altc_"+c));localStorage.removeItem("altc_session");localStorage.removeItem("altc_lastname");location.reload();},
+  saveHandoff:()=>{DB.put("config",{id:"main",handoff:$("#handoff").value.trim(),handoffBy:ME.name,handoffAt:localDateStr()});toast("Notes saved");render();},
+  saveCodes:()=>{const c=CFG();const codes={...c.codes};const g=$("#cGuest").value.trim(),m=$("#cMember").value.trim(),ad=$("#cAdmin").value.trim();if(g)codes.guest=hashCode(g);if(m)codes.member=hashCode(m);if(ad)codes.admin=hashCode(ad);if(!g&&!m&&!ad)return toast("Nothing entered");DB.put("config",{id:"main",codes});toast("Codes updated");render();},
+  saveCfg:()=>{DB.put("config",{id:"main",season:$("#season").value.trim(),seasonStart:$("#sStart").value,seasonEnd:$("#sEnd").value,lat:+$("#lat").value,lon:+$("#lon").value,targets:{does:+$("#tDoes").value,bucksMin:+$("#tBmin").value,bucksMax:+$("#tBmax").value,tags:+$("#tTags").value}});localStorage.removeItem(WX_KEY);toast("Saved");render();},
+  addMember:()=>{const n=$("#newMember").value.trim();if(!n)return;DB.put("members",{name:n,role:"member"});render();},
+  toggleRole:()=>{const m=DB.get("members",id);DB.put("members",{id,role:m.role==="admin"?"member":"admin"});render();},
+  rmMember:()=>{const m=DB.get("members",id);if(!confirm(`Remove ${m.name}? Their past logs stay.`))return;DB.put("members",{id,removed:true});render();},
+  addStandAdmin:()=>{const n=$("#newStand").value.trim();if(!n)return;DB.put("stands",{name:n});render();},
+  renameStand:()=>{const st=DB.get("stands",id);const n=prompt("Stand name",st.name);if(!n?.trim()||n.trim()===st.name)return;DB.put("stands",{id,name:n.trim()});toast("Renamed");render();},
+  rmStand:()=>{const s=DB.get("stands",id);if(!confirm(`Remove ${s.name}? Past sits keep the name.`))return;DB.put("stands",{id,removed:true});render();},
+  pinStand:()=>{if(!navigator.geolocation)return toast("No GPS on this device");toast("Getting location…");navigator.geolocation.getCurrentPosition(p=>{DB.put("stands",{id,lat:p.coords.latitude,lon:p.coords.longitude});toast("Pinned");render();},()=>toast("Couldn't get a fix"),{enableHighAccuracy:true,timeout:15000});},
+ };
+ if(acts[a])await acts[a]();});
+function postHeadsUp(stand){const t=$("#headsup")?.value.trim();if(t)DB.put("notes",{stand,text:t,by:ME.name,at:new Date().toISOString()});}
+function bump(k,d){const s=S.form;s.counts=s.counts||{};s.counts[k]=Math.max(0,(s.counts[k]||0)+d);const tile=$(`.tile[data-k="${k}"]`);if(tile){tile.querySelector(".n").textContent=s.counts[k];tile.classList.toggle("has",s.counts[k]>0);}
+ if(s.id&&s.status==="active"){clearTimeout(bump._t);bump._t=setTimeout(()=>DB.put("sits",{id:s.id,counts:s.counts}),1500);}
+ if(navigator.vibrate)navigator.vibrate(8);}
+function readHarvestForm(){const h=S.form;const g=i=>$("#"+i)?.value??"";h.hunter=g("hunter")||h.hunter;h.date=g("date")||h.date;h.stand=g("stand");h.weight=g("weight")?+g("weight"):null;h.points=g("points")?+g("points"):null;h.spread=g("spread")?+g("spread"):null;h.beam=g("beam")?+g("beam"):null;h.circ=g("circ")?+g("circ"):null;h.jawbone=g("jawbone")?+g("jawbone"):null;h.gameCheck=g("gameCheck");h.notes=g("notes");}
+
+/* ============================================================
+   LOGIN & BOOT
+   ============================================================ */
+function showLogin(){$("#login").style.display="";$("#app").style.display="none";const sel=$("#loginName");sel.innerHTML=members().map(m=>`<option>${esc(m.name)}</option>`).join("")+`<option value="__guest">Guest (not on the list)</option>`;
+ const last=localStorage.getItem("altc_lastname");if(last)sel.value=last;sel.onchange=()=>$("#guestNameWrap").classList.toggle("hidden",sel.value!=="__guest");sel.onchange();
+ $("#loginMode").textContent=DB.mode==="cloud"?"Shared club log · works offline, syncs when you have signal.":"This phone only — Firebase isn't set up yet.";
+ $("#loginCode").onkeydown=e=>{if(e.key==="Enter")$("#loginBtn").click();};
+ $("#loginBtn").onclick=()=>{const code=$("#loginCode").value;const name=sel.value==="__guest"?$("#guestName").value.trim():sel.value;const err=$("#loginErr");if(!name){err.textContent="Tell us who you are.";err.classList.remove("hidden");return;}
+  const c=CFG().codes,h=hashCode(code);let role=h===c.admin?"admin":h===c.member?"member":h===c.guest?"guest":null;if(!role){err.textContent="That code didn't match. Check with Clint.";err.classList.remove("hidden");return;}
+  if(sel.value==="__guest"&&role!=="guest")role="member";
+  if(sel.value==="__guest"&&role==="guest"){const ph=$("#guestPhone").value.trim();DB.put("members",{id:"g-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,role:"guest",phone:ph||undefined,lastSeen:localDateStr()});}
+  ME={name,role};localStorage.setItem("altc_session",JSON.stringify(ME));localStorage.setItem("altc_lastname",sel.value);boot();};}
+function boot(){if(!ME)return showLogin();$("#login").style.display="none";$("#app").style.display="block";S.tab="home";S.view=isMember()?"home":"sit";S.params={};S.form=null;render();}
+DB.on(()=>{if(DB.ready&&ME&&!["sit","harvest","buck","maint","settings","members","standsAdmin","handbook","note","text"].includes(S.view))render();});
+window.addEventListener("online",()=>{fetchWeather(true).then(()=>{if(S.view==="home")render();});render();});window.addEventListener("offline",()=>render());
+DB.init().then(()=>{boot();});
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
