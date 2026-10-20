@@ -299,6 +299,8 @@ const wxIcon=c=>c==null?"":c<=1?"☀️":c<=3?"⛅":c<=48?"🌫️":c<=67?"🌧�
 /* ============================================================
    DATA LAYER — same interface for "this phone only" and Firebase
    ============================================================ */
+function clean(o){if(Array.isArray(o))return o.map(clean);if(o&&typeof o==="object"){const r={};for(const k in o){if(o[k]!==undefined)r[k]=clean(o[k]);}return r;}return o;}
+function saveFail(e,c){console.error("save failed",c,e);const why=e&&e.code==="permission-denied"?"the club database refused it":e&&/quota|size|exceed|too large/i.test(e.message||"")?"the photo was too big":"something went wrong";toast("⚠ Didn't save to the club log — "+why+". Try again, or tell Clint.",6000);}
 const COLS=["members","stands","sits","harvests","bucks","maint","notes","config"];
 const DB={mode:"local",data:Object.fromEntries(COLS.map(c=>[c,[]])),listeners:[],ready:false,pending:0,
  on(f){this.listeners.push(f);},emit(){this.listeners.forEach(f=>f());},
@@ -313,14 +315,14 @@ const DB={mode:"local",data:Object.fromEntries(COLS.map(c=>[c,[]])),listeners:[]
   const {initializeApp}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
   const fs=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
   const app=initializeApp(FIREBASE_CONFIG);
-  const db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})});
+  const db=fs.initializeFirestore(app,{ignoreUndefinedProperties:true,localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})});
   this.fs=fs;this.db=db;
   await Promise.all(COLS.map(c=>new Promise((res)=>{let first=true;fs.onSnapshot(fs.collection(db,c),{includeMetadataChanges:true},snap=>{this.data[c]=snap.docs.map(d=>({id:d.id,...d.data()}));this.pending=snap.metadata.hasPendingWrites?1:0;this.emit();if(first){first=false;res();}},err=>{console.error(err);if(first){first=false;res();}});})));},
  put(c,obj){if(!obj.id)obj.id=uid();obj.updatedAt=new Date().toISOString();
   const i=this.data[c].findIndex(x=>x.id===obj.id);const merged=i>=0?{...this.data[c][i],...obj}:obj;if(i>=0)this.data[c][i]=merged;else this.data[c].push(merged);
-  if(this.mode==="cloud"){this.fs.setDoc(this.fs.doc(this.db,c,obj.id),merged,{merge:true}).catch(e=>console.error(e));}else localStorage.setItem("altc_"+c,JSON.stringify(this.data[c]));
+  if(this.mode==="cloud"){try{this.fs.setDoc(this.fs.doc(this.db,c,obj.id),clean(merged),{merge:true}).catch(e=>saveFail(e,c));}catch(e){saveFail(e,c);}}else{try{localStorage.setItem("altc_"+c,JSON.stringify(this.data[c]));}catch(e){saveFail(e,c);}}
   this.emit();return merged;},
- del(c,id){this.data[c]=this.data[c].filter(x=>x.id!==id);if(this.mode==="cloud")this.fs.deleteDoc(this.fs.doc(this.db,c,id)).catch(e=>console.error(e));else localStorage.setItem("altc_"+c,JSON.stringify(this.data[c]));this.emit();},
+ del(c,id){this.data[c]=this.data[c].filter(x=>x.id!==id);if(this.mode==="cloud"){try{this.fs.deleteDoc(this.fs.doc(this.db,c,id)).catch(e=>saveFail(e,c));}catch(e){saveFail(e,c);}}else localStorage.setItem("altc_"+c,JSON.stringify(this.data[c]));this.emit();},
  async seed(){
   if(!this.data.config.length){this.put("config",{id:"main",codes:{guest:hashCode(DEFAULT_CODES.guest),member:hashCode(DEFAULT_CODES.member),admin:hashCode(DEFAULT_CODES.admin)},targets:CLUB.targets,season:CLUB.season,seasonStart:CLUB.seasonStart,seasonEnd:CLUB.seasonEnd,lat:CLUB.lat,lon:CLUB.lon});}
   if(!this.data.members.length)SEED_MEMBERS.forEach((n,i)=>this.put("members",{id:"m-"+n.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name:n,role:i===0?"admin":"member",order:i}));
@@ -360,7 +362,7 @@ function harvestSummary(hs){const deer=hs.filter(h=>h.species==="deer");const bu
   byAge:AGES.map(a=>({age:a,bucks:bucks.filter(h=>h.age===a).length,does:does.filter(h=>h.age===a).length}))};}
 
 /* ---------- photos: shrink on the phone, store inline ---------- */
-function shrinkPhoto(file,max=1000){return new Promise(res=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const sc=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext("2d").drawImage(img,0,0,c.width,c.height);let q=0.72,out=c.toDataURL("image/jpeg",q);while(out.length>600000&&q>0.3){q-=0.12;out=c.toDataURL("image/jpeg",q);}URL.revokeObjectURL(url);res(out);};img.onerror=()=>res(null);img.src=url;});}
+function shrinkPhoto(file,max=900){return new Promise(res=>{let done=false;const fin=v=>{if(done)return;done=true;try{URL.revokeObjectURL(url);}catch(e){}res(v);};const img=new Image();const url=URL.createObjectURL(file);const to=setTimeout(()=>fin(null),20000);img.onload=()=>{clearTimeout(to);try{const w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;if(!w||!h)return fin(null);const sc=Math.min(1,max/Math.max(w,h));const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*sc));c.height=Math.max(1,Math.round(h*sc));c.getContext("2d").drawImage(img,0,0,c.width,c.height);let q=0.7,out=c.toDataURL("image/jpeg",q);while(out.length>350000&&q>0.3){q-=0.1;out=c.toDataURL("image/jpeg",q);}c.width=c.height=1;fin(out&&out.startsWith("data:image/jpeg")?out:null);}catch(e){console.error(e);fin(null);}};img.onerror=()=>{clearTimeout(to);fin(null);};img.src=url;});}
 
 /* ---------- CSV / export ---------- */
 const csv=rows=>rows.map(r=>r.map(v=>{v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(",")).join("\r\n");
@@ -390,10 +392,12 @@ const backBtn=(label="Back")=>`<button class="back" data-act="back">‹ ${label}
 let WX=null;
 async function render(){const v=$("#view");if(!DB.ready){v.innerHTML=`<p class="muted" style="padding:40px 0;text-align:center">Loading…</p>`;return;}
  $("#topSub").textContent=`${CFG().season} season · ${ME.name} (${ME.role})`;$("#meBtn").textContent=ME.name.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();
- const dot=$("#syncDot");dot.style.color=DB.mode==="local"?"var(--ink3)":navigator.onLine?(DB.pending?"var(--orange)":"var(--moss)"):"var(--red)";dot.title=DB.mode==="local"?"This phone only (Firebase not set up)":navigator.onLine?(DB.pending?"Saving…":"Synced"):"Offline — will sync later";
+ syncDot();
  renderTabs();
  const fn={home:vHome,log:vLog,board:vBoard,trends:vTrends,more:vMore,sit:vSit,harvest:vHarvest,buck:vBuck,maint:vMaint,history:vHistory,settings:vSettings,export:vExport,dmap:vDmap,sitDetail:vSitDetail,harvestDetail:vHarvestDetail,bucks:vBuckList,maintList:vMaintList,members:vMembers,standsAdmin:vStandsAdmin,handbook:vHandbook,note:vNote,text:vText}[S.view]||vHome;
- v.innerHTML=await fn(S.params);bindView(v);}
+ const tok=render.tok=(render.tok||0)+1;const html=await fn(S.params);if(tok!==render.tok)return;v.innerHTML=html;bindView(v);}
+function syncDot(){const dot=$("#syncDot");if(!dot)return;dot.style.color=DB.mode==="local"?"var(--ink3)":navigator.onLine?(DB.pending?"var(--orange)":"var(--moss)"):"var(--red)";dot.title=DB.mode==="local"?"This phone only (Firebase not set up)":navigator.onLine?(DB.pending?"Saving…":"Synced"):"Offline — will sync later";}
+const FORM_VIEWS=["sit","harvest","buck","maint","settings","members","standsAdmin","handbook","note","text"];
 function renderTabs(){const t=$("#tabs");if(!isMember()){t.innerHTML="";t.style.display="none";document.body.style.setProperty("--tabs","0px");$("#app").style.paddingBottom="12px";return;}t.style.display="";
  const tabs=[["home","⌂","Home"],["board","▣","Board"],["log","+","Log"],["trends","▤","Trends"],["more","≡","More"]];
  t.innerHTML=tabs.map(([k,ic,l])=>`<button data-tab="${k}" class="${k==="log"?"log":""}${S.tab===k?" on":""}"><span class="ic">${ic}</span><span>${l}</span></button>`).join("");}
@@ -539,7 +543,7 @@ function gbcBox(h){const g=gbcCalc(h),m=meetsCriteria(h);const box=$("#gbcBox");
 async function vBuck(p){const key="buck:"+(p.id||"new");let b;if(S.fk===key)b=S.form;else{b=p.id?{...DB.get("bucks",p.id)}:{name:"",status:"watching",points:"",notes:"",stand:"",addedBy:ME.name};S.form=b;S.fk=key;}
  const sightings=p.id?DB.col("sits").filter(s=>s.buckTags?.includes(p.id)).sort((a,c)=>c.date.localeCompare(a.date)):[];
  return`${backBtn()}<h1 style="margin:8px 0 4px">${p.id?esc(b.name):"Add a buck"}</h1><p class="muted small">So nobody has to guess in the stand.</p>
- <label class="field"><span>Name or nickname</span><input type="text" id="name" value="${esc(b.name)}" placeholder="e.g. Split Brow, Big 10, Crabtree 8"></label>
+ <label class="field"><span>Name or nickname <span class="faint">(optional)</span></span><input type="text" id="name" value="${esc(b.name)}" placeholder="e.g. Split Brow, Big 10, Crabtree 8"></label>
  <div class="field"><span>Status</span><div class="seg"><button data-set="status" data-v="shooter" class="${b.status==="shooter"?"on orange":""}">Shooter</button><button data-set="status" data-v="pass" class="${b.status==="pass"?"on":""}">Let him walk</button><button data-set="status" data-v="watching" class="${b.status==="watching"?"on":""}">Watching</button><button data-set="status" data-v="harvested" class="${b.status==="harvested"?"on":""}">Harvested</button></div></div>
  <div class="grid2"><label class="field"><span>Points (est.)</span><input type="number" inputmode="numeric" id="points" value="${b.points??""}"></label><label class="field"><span>Where he's been seen</span><select id="stand"><option value="">—</option>${stands().map(s=>`<option value="${s.id}" ${s.id===b.stand?"selected":""}>${esc(s.name)}</option>`).join("")}</select></label></div>
  <label class="field"><span>Notes</span><textarea id="notes" placeholder="Age guess, when he shows on camera, why he's a pass…">${esc(b.notes||"")}</textarea></label>
@@ -732,7 +736,7 @@ function bindView(v){clearInterval(clockT);const clk=$("#clock");if(clk){const s
  // select values that innerHTML can't set
  if(S.view==="harvest"&&S.form)gbcBox(S.form);
  const sn=$("#standNotes"),ss=$("#stand");if(sn&&ss)ss.addEventListener("change",()=>{sn.innerHTML=standNotesHtml(ss.value);});
- v.querySelectorAll("input[type=file]").forEach(inp=>inp.addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;captureInputs();toast("Shrinking photo…");const d=await shrinkPhoto(f);if(!d)return toast("Couldn't read that photo");S.form.photo=d;if(S.view==="sit"&&S.form.id)DB.put("sits",{id:S.form.id,photo:d});render();}));
+ v.querySelectorAll("input[type=file]").forEach(inp=>inp.addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f||!S.form)return;captureInputs();const form=S.form,view=S.view;toast("Loading photo…",20000);S.photoJob=shrinkPhoto(f).then(d=>{S.photoJob=null;if(!d){toast("Couldn't read that photo — try a different one or a screenshot of it",5000);return;}form.photo=d;if(view==="sit"&&form.id)DB.put("sits",{id:form.id,photo:d});toast("Photo added");if(S.form===form){captureInputs();render();}});}));
  v.querySelectorAll("#points,#spread,#beam,#circ").forEach(i=>i.addEventListener("input",()=>{readHarvestForm();gbcBox(S.form);}));
  const mine=$("#mineOnly");if(mine)mine.addEventListener("change",()=>{S.params={...S.params,mine:mine.checked};render();});
  $$("select[data-flt]").forEach(el=>el.addEventListener("change",()=>{const flt={...(S.params.flt||{})};flt[el.dataset.flt]=el.value;S.params={...S.params,flt};render();}));}
@@ -741,6 +745,7 @@ function captureInputs(){if(!S.form)return;$$("#view input[id],#view select[id],
 document.addEventListener("click",async e=>{const t=e.target.closest("[data-act],[data-tab],[data-set]");if(!t)return;
  if(t.dataset.tab){tab(t.dataset.tab);return;}
  if(t.dataset.set){captureInputs();S.form[t.dataset.set]=t.dataset.v;render();return;}
+ if(S.photoJob&&["saveSit","saveHarvest","saveBuck","saveMaint","endSit"].includes(t.dataset.act)){captureInputs();toast("Finishing the photo…",20000);await S.photoJob;if(!S.form)return;render();await new Promise(r=>setTimeout(r,50));}
  if(["addStand","tagBuck","rmPhoto","saveSit","saveHarvest","saveBuck","saveMaint","endSit"].includes(t.dataset.act))captureInputs();
  const a=t.dataset.act,id=t.dataset.id;
  const acts={
@@ -764,7 +769,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-act]
    DB.put("harvests",h);const b=DB.col("bucks").find(x=>x.status!=="harvested"&&h.sex==="M"&&h.notes&&h.notes.toLowerCase().includes(x.name.toLowerCase()));if(b)DB.put("bucks",{id:b.id,status:"harvested"});
    S.form=null;toast("Harvest saved");isMember()?tab("board"):nav("sit",{},false);},
   delHarvest:()=>{if(!confirm("Delete this harvest?"))return;DB.del("harvests",S.form.id);S.form=null;toast("Deleted");isMember()?tab("board"):nav("sit",{},false);},
-  saveBuck:()=>{const b=S.form;b.name=$("#name").value.trim();if(!b.name)return toast("Give him a name");b.points=$("#points").value||"";b.stand=$("#stand").value;b.notes=$("#notes").value.trim();DB.put("bucks",b);S.form=null;toast("Saved");back();},
+  saveBuck:()=>{const b=S.form;b.name=$("#name").value.trim();b.points=$("#points").value||"";b.stand=$("#stand").value;if(!b.name)b.name=(b.points?b.points+"-pt":"Buck")+(b.stand?" · "+standName(b.stand):" · "+fmtDate(localDateStr()));b.notes=$("#notes").value.trim();DB.put("bucks",b);S.form=null;toast("Saved");back();},
   delBuck:()=>{if(!confirm("Remove this buck from the list?"))return;DB.del("bucks",S.form.id);S.form=null;back();},
   saveMaint:()=>{const m=S.form;m.stand=$("#stand").value;m.date=$("#date").value;m.by=$("#by").value;m.notes=$("#notes").value.trim();m.needsAttention=$("#needs").checked;m.resolved=$("#resolved")?.checked||false;DB.put("maint",m);S.form=null;toast("Saved");back();},
   delMaint:()=>{if(!confirm("Delete?"))return;DB.del("maint",S.form.id);S.form=null;back();},
@@ -826,8 +831,8 @@ function showLogin(){$("#login").style.display="";$("#app").style.display="none"
   if(sel.value==="__guest"&&role==="guest"){const ph=$("#guestPhone").value.trim();DB.put("members",{id:"g-"+name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),name,role:"guest",phone:ph||undefined,lastSeen:localDateStr()});}
   ME={name,role};localStorage.setItem("altc_session",JSON.stringify(ME));localStorage.setItem("altc_lastname",sel.value);boot();};}
 function boot(){if(!ME)return showLogin();$("#login").style.display="none";$("#app").style.display="block";S.tab="home";S.view=isMember()?"home":"sit";S.params={};S.form=null;render();}
-DB.on(()=>{if(DB.ready&&ME&&!["sit","harvest","buck","maint","settings","members","standsAdmin","handbook","note","text"].includes(S.view))render();});
-window.addEventListener("online",()=>{fetchWeather(true).then(()=>{if(S.view==="home")render();});render();});window.addEventListener("offline",()=>render());
+DB.on(()=>{if(!DB.ready||!ME)return;if(FORM_VIEWS.includes(S.view))syncDot();else render();});
+window.addEventListener("online",()=>{fetchWeather(true).then(()=>{if(S.view==="home")render();});if(FORM_VIEWS.includes(S.view))syncDot();else render();});window.addEventListener("offline",()=>{if(FORM_VIEWS.includes(S.view))syncDot();else render();});
 DB.init().then(()=>{boot();});
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
