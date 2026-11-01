@@ -11,6 +11,8 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <style>
 :root{
   --bg:#15201A; --bg2:#1E2C23; --bg3:#2A3B30; --line:#34473B;
@@ -163,6 +165,52 @@ details{border:1px solid var(--line);border-radius:12px;padding:0 14px} details 
 #login .mark{font-size:13px;color:var(--ink2);letter-spacing:.02em}
 #login h1{font-size:34px;margin:6px 0 4px}
 #login .who{margin-top:18px}
+
+/* map */
+body.mapopen{overflow:hidden}
+#mapWrap{position:fixed;left:0;right:0;top:0;bottom:0;z-index:5;background:#0b110d}
+#map{position:absolute;inset:0}
+.leaflet-container{background:#0b110d;font:inherit}
+.leaflet-control-attribution{font-size:9px;background:rgba(21,32,26,.7)!important;color:var(--ink2)!important} .leaflet-control-attribution a{color:var(--ink2)!important}
+.leaflet-control-scale-line{background:rgba(21,32,26,.75);color:var(--ink);border-color:var(--ink2)}
+#mapTop{position:absolute;top:calc(8px + var(--safe-t));left:10px;right:10px;z-index:1000;display:flex;gap:8px;align-items:center;pointer-events:none}
+#mapTop>*{pointer-events:auto}
+.mt-title{flex:1;min-width:0;background:rgba(21,32,26,.9);border:1px solid var(--line);border-radius:12px;padding:5px 12px;display:flex;flex-direction:column;min-height:44px;justify-content:center}
+.mt-title b{font-size:15px}
+.mbtn{width:44px;height:44px;flex:none;border-radius:12px;background:rgba(21,32,26,.92);border:1px solid var(--line);color:var(--bone);font-size:20px;display:grid;place-items:center;font-weight:700}
+.mbtn.sm{width:34px;height:34px;font-size:14px;background:var(--bg2)}
+#mapBtns{position:absolute;right:10px;top:calc(62px + var(--safe-t));z-index:1000;display:flex;flex-direction:column;gap:8px}
+body.guiding #mapBtns,body.guiding #mapTop{display:none}
+#sheet{position:absolute;left:0;right:0;bottom:0;z-index:1100;background:var(--bg);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:4px var(--pad) 16px;max-height:64%;overflow:auto;-webkit-overflow-scrolling:touch;box-shadow:0 -10px 30px rgba(0,0,0,.45)}
+#sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 10px;cursor:pointer}
+#sheet h2{font-size:19px}
+#sheet .btn{min-height:44px}
+#sheet .btn.sm{min-height:38px}
+.mlist{margin-top:8px}
+.mlist .item{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer;min-height:52px}
+.mlist .item .t{font-weight:700} .mlist .item .s{font-size:12px;color:var(--ink2);margin-top:1px}
+#hud{position:absolute;left:10px;right:10px;top:calc(10px + var(--safe-t));z-index:1050;background:rgba(21,32,26,.95);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.hud-row{display:flex;gap:14px;align-items:center}
+.arrow{width:96px;height:96px;flex:none;transition:transform .2s linear}
+.arrow svg{width:100%;height:100%;fill:var(--orange);stroke:#1a1000;stroke-width:3;stroke-linejoin:round}
+.arrow.north svg{fill:var(--bone)}
+.hud-name{font-size:13px;color:var(--ink2);font-weight:700}
+.hud-big{font-size:36px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.hud-sub{font-size:12px;color:var(--ink2);margin-top:3px}
+#crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:990;font-size:40px;line-height:1;color:#fff;text-shadow:0 0 3px #000,0 0 6px #000;pointer-events:none}
+.pin-stand i{display:block;width:20px;height:20px;margin:2px;border-radius:50%;background:var(--orange);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.7)}
+.pin-stand.on i{width:24px;height:24px;margin:0;background:#FFE066;border-color:#1a1000}
+.pin-place span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgba(21,32,26,.88);border:1.5px solid var(--bone);font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,.6)}
+.pin-place.on span{border-color:#FFE066;border-width:3px}
+.leaflet-tooltip.lbl{background:rgba(12,18,14,.82);color:#fff;border:0;box-shadow:none;font-weight:700;font-size:12px;padding:1px 6px;border-radius:6px}
+.leaflet-tooltip.lbl:before{display:none}
+.leaflet-tooltip.lbl-sm{font-weight:600;font-size:11px;color:var(--bone)}
+#mapWrap.nolabels .leaflet-tooltip.lbl{display:none}
+.imp-row{padding:10px 0;border-bottom:1px solid var(--line)} .imp-row:last-child{border-bottom:0}
+.imp-row .grid2{margin-top:8px;gap:8px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0;cursor:pointer}
+.chk input[type=checkbox]{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--orange)}
+.invis{visibility:hidden}
 </style>
 </head>
 <body>
@@ -301,7 +349,7 @@ const wxIcon=c=>c==null?"":c<=1?"☀️":c<=3?"⛅":c<=48?"🌫️":c<=67?"🌧�
    ============================================================ */
 function clean(o){if(Array.isArray(o))return o.map(clean);if(o&&typeof o==="object"){const r={};for(const k in o){if(o[k]!==undefined)r[k]=clean(o[k]);}return r;}return o;}
 function saveFail(e,c){console.error("save failed",c,e);const why=e&&e.code==="permission-denied"?"the club database refused it":e&&/quota|size|exceed|too large/i.test(e.message||"")?"the photo was too big":"something went wrong";toast("⚠ Didn't save to the club log — "+why+". Try again, or tell Clint.",6000);}
-const COLS=["members","stands","sits","harvests","bucks","maint","notes","config"];
+const COLS=["members","stands","sits","harvests","bucks","maint","notes","config","places","routes","parcels"];
 const DB={mode:"local",data:Object.fromEntries(COLS.map(c=>[c,[]])),listeners:[],ready:false,pending:0,
  on(f){this.listeners.push(f);},emit(){this.listeners.forEach(f=>f());},
  col(c){return this.data[c];},
@@ -390,16 +438,16 @@ function tab(t){S.tab=t;S.view=t;S.params={};S.stack=[];S.form=null;S.fk=null;re
 const backBtn=(label="Back")=>`<button class="back" data-act="back">‹ ${label}</button>`;
 
 let WX=null;
-async function render(){const v=$("#view");if(!DB.ready){v.innerHTML=`<p class="muted" style="padding:40px 0;text-align:center">Loading…</p>`;return;}
+async function render(){const v=$("#view");if(S.view!=="map")MAP.hide();if(!DB.ready){v.innerHTML=`<p class="muted" style="padding:40px 0;text-align:center">Loading…</p>`;return;}
  $("#topSub").textContent=`${CFG().season} season · ${ME.name} (${ME.role})`;$("#meBtn").textContent=ME.name.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();
  syncDot();
  renderTabs();
- const fn={home:vHome,log:vLog,board:vBoard,trends:vTrends,more:vMore,sit:vSit,harvest:vHarvest,buck:vBuck,maint:vMaint,history:vHistory,settings:vSettings,export:vExport,dmap:vDmap,sitDetail:vSitDetail,harvestDetail:vHarvestDetail,bucks:vBuckList,maintList:vMaintList,members:vMembers,standsAdmin:vStandsAdmin,handbook:vHandbook,note:vNote,text:vText}[S.view]||vHome;
+ const fn={map:vMap,mapImport:vMapImport,home:vHome,log:vLog,board:vBoard,trends:vTrends,more:vMore,sit:vSit,harvest:vHarvest,buck:vBuck,maint:vMaint,history:vHistory,settings:vSettings,export:vExport,dmap:vDmap,sitDetail:vSitDetail,harvestDetail:vHarvestDetail,bucks:vBuckList,maintList:vMaintList,members:vMembers,standsAdmin:vStandsAdmin,handbook:vHandbook,note:vNote,text:vText}[S.view]||vHome;
  const tok=render.tok=(render.tok||0)+1;const html=await fn(S.params);if(tok!==render.tok)return;v.innerHTML=html;bindView(v);}
 function syncDot(){const dot=$("#syncDot");if(!dot)return;dot.style.color=DB.mode==="local"?"var(--ink3)":navigator.onLine?(DB.pending?"var(--orange)":"var(--moss)"):"var(--red)";dot.title=DB.mode==="local"?"This phone only (Firebase not set up)":navigator.onLine?(DB.pending?"Saving…":"Synced"):"Offline — will sync later";}
-const FORM_VIEWS=["sit","harvest","buck","maint","settings","members","standsAdmin","handbook","note","text"];
+const FORM_VIEWS=["sit","harvest","buck","maint","settings","members","standsAdmin","handbook","note","text","mapImport"];
 function renderTabs(){const t=$("#tabs");if(!isMember()){t.innerHTML="";t.style.display="none";document.body.style.setProperty("--tabs","0px");$("#app").style.paddingBottom="12px";return;}t.style.display="";
- const tabs=[["home","⌂","Home"],["board","▣","Board"],["log","+","Log"],["trends","▤","Trends"],["more","≡","More"]];
+ const tabs=[["home","⌂","Home"],["map","⌖","Map"],["log","+","Log"],["board","▣","Board"],["trends","▤","Trends"],["more","≡","More"]];
  t.innerHTML=tabs.map(([k,ic,l])=>`<button data-tab="${k}" class="${k==="log"?"log":""}${S.tab===k?" on":""}"><span class="ic">${ic}</span><span>${l}</span></button>`).join("");}
 
 /* ---- HOME ---- */
@@ -480,11 +528,11 @@ async function vSit(p){WX=await fetchWeather();let sit=p.id?DB.get("sits",p.id):
   const stOpts=stands().map(s=>`<option value="${s.id}" ${s.id===S.form.stand?"selected":""}>${esc(s.name)}</option>`).join("");
   return`${isMember()?backBtn():`<div class="row between"><b>${esc(ME.name)} · guest</b><button class="act" data-act="signout" style="color:var(--bone)">Sign out</button></div>`}<h1 style="margin:8px 0 4px">Start a sit</h1><p class="muted small">Pick your stand and start the clock. Hours, date, and conditions are logged for you.</p>${guestBoard()}
   <label class="field"><span>Stand</span><select id="stand">${stOpts}</select></label>
-  <div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="addStand">Stand not listed? Add it</button></div>
+  <div class="row wrap" style="margin-top:8px"><button class="btn sm ghost" data-act="sitGuide">🧭 How do I get there?</button><button class="btn sm ghost" data-act="addStand">Stand not listed? Add it</button></div>
   <div id="standNotes">${standNotesHtml(S.form.stand)}</div>
   <button class="btn primary big" style="margin-top:18px" data-act="startSit">Start now</button>
   <button class="btn big ghost" style="margin-top:10px" data-act="nav" data-view="sit" data-manual="1">Log a sit I already did</button>
-  ${isMember()?"":`<button class="btn big ghost" style="margin-top:10px" data-act="nav" data-view="harvest">Log a harvest (photo)</button>`}
+  ${isMember()?"":`<button class="btn big ghost" style="margin-top:10px" data-act="nav" data-view="map">🗺 Club map — find your stand</button><button class="btn big ghost" style="margin-top:10px" data-act="nav" data-view="harvest">Log a harvest (photo)</button>`}
   ${last?`<p class="tiny faint" style="margin-top:14px">Last time you hunted ${esc(standName(last.stand))} on ${fmtDate(last.date)}.</p>`:""}
   ${WX?"":`<p class="tiny faint" style="margin-top:10px">No forecast cached — conditions won't auto-fill until the phone gets signal once.</p>`}`;}
  const key="sit:"+(sit?.id||"new");if(S.fk===key)sit=S.form;else{if(!sit)sit={id:null,hunter:ME.name,stand:last?.stand||stands()[0]?.id,date:localDateStr(),start:localDT(new Date(Date.now()-3*3600e3)),end:localDT(),counts:{},buckTags:[],notes:"",status:"done",manual:true};S.form=sit;S.fk=key;}
@@ -710,14 +758,14 @@ async function vMembers(){return`${backBtn()}<h1 style="margin:8px 0 12px">Membe
  <div class="card list" style="margin-top:12px">${members().map(m=>`<div class="item"><div class="grow"><div class="t">${esc(m.name)}</div><div class="s">${m.role}</div></div><button class="btn sm ghost" data-act="editPhone" data-id="${m.id}">${digits(m.phone).length>=10?"📱":"No #"}</button><button class="btn sm ghost" data-act="renameMember" data-id="${m.id}">Edit</button><button class="btn sm ghost" data-act="toggleRole" data-id="${m.id}">${m.role==="admin"?"Member":"Admin"}</button><button class="btn sm danger" data-act="rmMember" data-id="${m.id}">✕</button></div>`).join("")}</div><p class="tiny faint" style="margin-top:10px">Edit fixes a misspelling everywhere — past sits and harvests follow the new name. Tap 📱 / No # to set a cell number.</p>
  ${guests().length?`<div class="sec-h"><h2>Guests who've signed in</h2></div><div class="card list">${guests().map(g=>`<div class="item"><div class="grow"><div class="t">${esc(g.name)}</div><div class="s">${g.phone?esc(g.phone):"no number"}${g.lastSeen?" · last "+fmtDate(g.lastSeen):""}</div></div>${digits(g.phone).length>=10?`<button class="btn sm ghost" data-act="textOne" data-id="${g.id}">Text</button>`:""}<button class="btn sm danger" data-act="rmMember" data-id="${g.id}">✕</button></div>`).join("")}</div>`:""}`;}
 async function vStandsAdmin(){return`${backBtn()}<h1 style="margin:8px 0 12px">Stands</h1><div class="card"><div class="row"><input type="text" id="newStand" placeholder="Stand name" class="grow"><button class="btn sm primary" data-act="addStandAdmin">Add</button></div></div>
- <div class="card list" style="margin-top:12px">${stands().map(s=>`<div class="item"><div class="grow"><div class="t">${esc(s.name)}</div><div class="s">${s.lat?`Pinned ${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}`:"No GPS pin yet"}</div></div><button class="btn sm ghost" data-act="renameStand" data-id="${s.id}">Edit</button><button class="btn sm ghost" data-act="pinStand" data-id="${s.id}">${s.lat?"Re-pin":"Pin"}</button><button class="btn sm danger" data-act="rmStand" data-id="${s.id}">✕</button></div>`).join("")}</div><p class="tiny faint" style="margin-top:10px">Edit renames it everywhere, past sits included. Removing keeps the name on old sits and heads-ups. Pin saves your current GPS spot as the stand's location.</p>`;}
+ <div class="card list" style="margin-top:12px">${stands().map(s=>`<div class="item"><div class="grow"><div class="t">${esc(s.name)}</div><div class="s">${s.lat!=null?`${s.lat.toFixed(5)}, ${s.lon.toFixed(5)} · ${pinLine(s)}`:"No GPS pin yet"}</div></div><button class="btn sm ghost" data-act="renameStand" data-id="${s.id}">Edit</button><button class="btn sm ghost" data-act="standCoords" data-id="${s.id}">Coords</button><button class="btn sm ghost" data-act="pinStand" data-id="${s.id}">${s.lat!=null?"Re-pin":"Pin"}</button><button class="btn sm danger" data-act="rmStand" data-id="${s.id}">✕</button></div>`).join("")}</div><p class="tiny faint" style="margin-top:10px">Edit renames it everywhere, past sits included. Removing keeps the name on old sits and heads-ups. Pin takes several GPS readings where you're standing and saves the stand there for everyone. Coords lets you type them in. The Map tab shows every pin.</p>`;}
 
 
 async function vHandbook(){const c=CFG();const h=(t,b)=>`<details><summary>${t}</summary><div class="body small" style="line-height:1.55">${b}</div></details>`;
  return`${backBtn()}<h1 style="margin:8px 0 4px">Admin handbook</h1><p class="muted small">Everything the next admin needs. Fill in the handoff notes at the bottom — that's what makes a takeover painless.</p>
  <div class="stack" style="margin-top:14px">
  ${h("What the app is made of",`Three pieces, all free:<br><br><b>1. The app file</b> — one file, <code>index.html</code>, plus <code>sw.js</code>, <code>manifest.json</code>, and two icons. This is what you edit to change how the app works or looks.<br><br><b>2. The database</b> — a Firebase project (Google). Every sit, harvest, photo, member, stand, and code lives here. It belongs to whichever Google account created it.<br><br><b>3. The link</b> — a GitHub Pages site that serves the files at the club's address. It belongs to whichever GitHub account created it.<br><br>Losing access to #2 or #3 is the only way this app really breaks, which is why the handoff notes below matter.`)}
- ${h("Day-to-day changes (no code)",`All of these are in <b>More › Admin settings</b> and take effect on everyone's phone the next time it syncs:<br>• Add or remove members, make someone admin<br>• Add, remove, or GPS-pin stands<br>• Change the guest / member / admin codes<br>• New season: season label, start and end dates, the biologist's doe / buck / tag numbers, property location<br>• Cell numbers for texting (members can add their own under More)<br><br>Members can add a stand themselves from the sit screen. Any member can post to the watch list.`)}
+ ${h("Day-to-day changes (no code)",`All of these are in <b>More › Admin settings</b> and take effect on everyone's phone the next time it syncs:<br>• Add or remove members, make someone admin<br>• Add, remove, or GPS-pin stands (or on the Map tab — any member can move a pin while standing at the stand)<br>• Import pins, trails and property lines from a map file: Map › ⋯ › Import<br>• Change the guest / member / admin codes<br>• New season: season label, start and end dates, the biologist's doe / buck / tag numbers, property location<br>• Cell numbers for texting (members can add their own under More)<br><br>Members can add a stand themselves from the sit screen. Any member can post to the watch list.`)}
  ${h("Changing the app itself (code)",`<b>What you need:</b> the current <code>index.html</code> (download it from the GitHub repo, or from the backup you keep), a text editor, and the GitHub login.<br><br><b>The easy way:</b> paste the whole <code>index.html</code> into Claude (or a similar AI) and describe the change in plain words — "add a field for arrow vs. rifle," "put turkey season on the home page," "change the orange to green." Ask for the full updated file back, not just a snippet.<br><br><b>Publishing the change:</b><br>1. In the GitHub repo, open <code>index.html</code> › pencil icon › paste the new contents › Commit changes. (Or drag-and-drop upload and let it replace.)<br>2. Open <code>sw.js</code> and change <code>althc-v1</code> to the next number. This is what makes phones fetch the new version instead of the cached one.<br>3. Give it a couple of minutes, then close and reopen the app on your phone.<br><br><b>Before any change:</b> export a full backup (More › Export › backup JSON) and keep the old <code>index.html</code>. If something breaks, put the old file back and bump <code>sw.js</code> again.<br><br><b>Things that are safe to edit by hand near the top of the file:</b> the CLUB block (biologist name, phone, address, deadline text), HISTORY (the past-season numbers in the herd-health table), LEDGER_2324 (the preloaded 2023-24 harvests). The SEED lists only matter the very first time the database is created — after that, members and stands live in the database.`)}
  ${h("Getting at the raw data",`Go to <b>console.firebase.google.com</b> › the club project › Firestore Database. You'll see folders: sits, harvests, bucks, maint, members, stands, config. You can open any record and fix or delete it by hand. Deleting here is permanent, so export a backup first.<br><br><code>config › main</code> holds the codes (stored scrambled — you can't read them, but you can reset them from Admin settings) and the season targets.`)}
  ${h("Handing admin to someone else",`1. In Admin settings › Members, make them an admin, and give them the admin code (or set a new one).<br>2. Give them access to the <b>Google account</b> that owns Firebase and the <b>GitHub account</b> that owns the site — either share the logins, or add them: Firebase › Project settings › Users and permissions › Add member (role: Owner); GitHub › repo Settings › Collaborators.<br>3. Make sure the handoff notes below are current, and send them a copy of the latest backup JSON and <code>index.html</code>.<br><br>If the old admin is gone and can't be reached, the app keeps running as long as the Google and GitHub accounts do — nobody has to log into them for it to work. But without access you can't change code or fix data by hand. Worst case, a new admin creates a fresh Firebase project and GitHub site, pastes the new config into the last <code>index.html</code>, and restores from the backup — which is why backups matter.`)}
@@ -729,6 +777,399 @@ async function vHandbook(){const c=CFG();const h=(t,b)=>`<details><summary>${t}<
  <button class="btn wide" data-act="saveHandoff">Save notes</button></div>`;}
 
 /* ============================================================
+   MAP — stand pins, feeders, property lines, walk-in routes,
+   field pinning, Guide me, offline map tiles, file import
+   ============================================================ */
+const TILE_USGS_IMG="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}";
+const TILE_USGS_TOPO="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}";
+const TILE_ESRI="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const TILES_CACHE="althc-tiles-v1";
+const PLACE_KINDS={feeder:["🌽","Feeder"],gate:["🚧","Gate"],parking:["🅿️","Parking"],cabin:["🏠","Cabin / camp"],water:["💧","Water"],camera:["📷","Trail camera"],plot:["🌱","Food plot"],other:["📍","Other"]};
+const places=()=>DB.col("places").filter(p=>!p.removed&&p.lat!=null);
+const routes=()=>DB.col("routes").filter(r=>!r.removed);
+const parcels=()=>DB.col("parcels").filter(p=>!p.removed);
+const canEditMap=()=>isMember();
+
+const GEO={
+ dist(a,b,c,d){const R=6371008.8,p1=a*Math.PI/180,p2=c*Math.PI/180,dp=p2-p1,dl=(d-b)*Math.PI/180;const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;return 2*R*Math.asin(Math.sqrt(h));},
+ bearing(a,b,c,d){const p1=a*Math.PI/180,p2=c*Math.PI/180,dl=(d-b)*Math.PI/180;const y=Math.sin(dl)*Math.cos(p2),x=Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl);return(Math.atan2(y,x)*180/Math.PI+360)%360;},
+ enc:pts=>pts.map(p=>(+p[0]).toFixed(6)+","+(+p[1]).toFixed(6)).join(";"),
+ dec:s=>!s?[]:String(s).split(";").map(x=>x.split(",").map(Number)).filter(p=>p.length===2&&isFinite(p[0])&&isFinite(p[1])),
+ len(pts){let t=0;for(let i=1;i<pts.length;i++)t+=GEO.dist(pts[i-1][0],pts[i-1][1],pts[i][0],pts[i][1]);return t;},
+ simplify(pts,tol=2.5){if(pts.length<3)return pts;const lat0=pts[0][0]*Math.PI/180;const xy=pts.map(p=>[p[1]*111320*Math.cos(lat0),p[0]*110540]);const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
+  while(st.length){const[a,b]=st.pop();let md=0,mi=-1;const[x1,y1]=xy[a],[x2,y2]=xy[b];const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy;
+   for(let i=a+1;i<b;i++){const[x,y]=xy[i];let t=L2?((x-x1)*dx+(y-y1)*dy)/L2:0;t=Math.max(0,Math.min(1,t));const ex=x1+t*dx-x,ey=y1+t*dy-y,d=ex*ex+ey*ey;if(d>md){md=d;mi=i;}}
+   if(mi>0&&md>tol*tol){keep[mi]=1;st.push([a,mi],[mi,b]);}}
+  return pts.filter((_,i)=>keep[i]);},
+ acres(ring){if(ring.length<3)return 0;const lat0=ring[0][0]*Math.PI/180;let s=0;for(let i=0;i<ring.length;i++){const[a1,o1]=ring[i],[a2,o2]=ring[(i+1)%ring.length];s+=(o1*111320*Math.cos(lat0))*(a2*110540)-(o2*111320*Math.cos(lat0))*(a1*110540);}return Math.abs(s/2)/4046.8564224;},
+ inside(pt,ring){let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const[yi,xi]=ring[i],[yj,xj]=ring[j];if(((yi>pt[0])!==(yj>pt[0]))&&(pt[1]<(xj-xi)*(pt[0]-yi)/(yj-yi)+xi))c=!c;}return c;},
+ hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(36);},
+ ft:m=>Math.round(m*3.28084),
+ fmtDist(m){const y=m*1.09361;return y<440?Math.round(y)+" yd":(m/1609.344).toFixed(2)+" mi";}
+};
+
+/* "33.0829, -93.7184" · "N33 04.975 W93 43.107" · 33°04'58.5"N 93°43'06.4"W */
+function parseCoords(str){if(!str)return null;const s=String(str).toUpperCase().replace(/[°º˚′'’″"”]/g," ");const hem=s.match(/[NSEW]/g)||[];const n=(s.match(/-?\d+(?:\.\d+)?/g)||[]).map(Number);
+ const dm=a=>{const sg=a[0]<0||Object.is(a[0],-0)?-1:1;return sg*(Math.abs(a[0])+(a[1]||0)/60+(a[2]||0)/3600);};let a,b;
+ if(n.length===2){a=n[0];b=n[1];}else if(n.length===4){a=dm(n.slice(0,2));b=dm(n.slice(2));}else if(n.length===6){a=dm(n.slice(0,3));b=dm(n.slice(3));}else return null;
+ let lat,lon;if(hem.length>=2){const ap=Math.abs(a),bp=Math.abs(b);if("EW".includes(hem[0])){lon=hem[0]==="W"?-ap:ap;lat=hem[1]==="S"?-bp:bp;}else{lat=hem[0]==="S"?-ap:ap;lon=hem[1]==="W"?-bp:bp;}}
+ else{lat=a;lon=b;if(lat>0&&lat<60&&lon>60)lon=-lon;}
+ return Math.abs(lat)<=90&&Math.abs(lon)<=180?[lat,lon]:null;}
+
+function savePin(col,id,{lat,lon,acc=null,src="gps",by=null,at=null}){const o=DB.get(col,id);const hist=[...(o?.pinHistory||[])];
+ if(o&&o.lat!=null){if(Math.abs(o.lat-lat)<1e-7&&Math.abs(o.lon-lon)<1e-7)return;hist.push({lat:o.lat,lon:o.lon,by:o.pinBy||"",at:o.pinAt||"",acc:o.pinAcc??null,src:o.pinSrc||""});}
+ DB.put(col,{id,lat:+(+lat).toFixed(7),lon:+(+lon).toFixed(7),pinBy:by||ME.name,pinAt:at||new Date().toISOString(),pinAcc:acc==null?null:Math.round(acc*10)/10,pinSrc:src,pinHistory:hist.slice(-10)});}
+const pinLine=o=>o.lat==null?"Not pinned yet":`${o.pinSrc==="import"?"From the map file":o.pinBy?"Pinned by "+esc(o.pinBy):"Pinned"}${o.pinAt?" · "+fmtDateY(o.pinAt):""}${o.pinAcc?" · ±"+GEO.ft(o.pinAcc)+" ft":""}`;
+
+/* ---------- GPS pin: several readings, averaged, accuracy gate ---------- */
+const PIN={busy:false,
+ capture(label,done){if(this.busy)return;if(!navigator.geolocation)return toast("This phone isn't giving the app its location");this.busy=true;const fixes=[],t0=Date.now();let wid=null,timer=null,over=false;
+  const end=()=>{over=true;this.feed=null;navigator.geolocation.clearWatch(wid);clearInterval(timer);this.busy=false;};
+  const finish=()=>{if(over)return;end();if(!fixes.length){toast("Couldn't get a GPS fix. Step out from under heavy cover and try again.",4500);return;}
+   const best=[...fixes].sort((a,b)=>a.acc-b.acc),good=best.filter(f=>f.acc<=Math.max(best[0].acc*1.5,8));let w=0,la=0,lo=0;for(const f of good){const k=1/(f.acc*f.acc);w+=k;la+=f.lat*k;lo+=f.lon*k;}
+   const fix={lat:la/w,lon:lo/w,acc:best[0].acc,n:good.length};
+   if(fix.acc>9.2&&!confirm(`Best GPS fix is only ±${GEO.ft(fix.acc)} ft. Save it anyway?\n\nTip: tap Cancel, step into an opening, and try again for a tighter pin.`)){toast("Not saved");return;}
+   done(fix);toast(`Pinned ${label} · ±${GEO.ft(fix.acc)} ft (${fix.n} readings)`,3500);};
+  const add=f=>{if(over)return;fixes.push(f);const b=Math.min(...fixes.map(f=>f.acc));
+    toast(`Getting a fix on ${label}… ±${GEO.ft(b)} ft · ${fixes.length} reading${fixes.length>1?"s":""} · hold still`,20000);
+    if(fixes.filter(f=>f.acc<=6).length>=5||(Date.now()-t0>8000&&b<=9.2&&fixes.length>=4))finish();};
+  this.feed=add;if(MAP.me&&Date.now()-(MAP.me.t||0)<4000)add({lat:MAP.me.lat,lon:MAP.me.lon,acc:MAP.me.acc});
+  wid=navigator.geolocation.watchPosition(p=>{const c=p.coords;add({lat:c.latitude,lon:c.longitude,acc:c.accuracy});},
+   e=>{if(e.code===1&&!over&&!fixes.length){end();toast("Location is turned off for this app. Allow it in your phone's settings, then try again.",5000);}},{enableHighAccuracy:true,maximumAge:0,timeout:25000});
+  timer=setInterval(()=>{if(Date.now()-t0>20000)finish();},1000);toast(`Getting a fix on ${label}… hold still`,20000);}};
+
+/* ---------- compass + keep screen on ---------- */
+function compassOn(){if(compassOn.done)return;
+ const h=e=>{let hd=null;if(e.webkitCompassHeading!=null&&!isNaN(e.webkitCompassHeading))hd=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)hd=(360-e.alpha)%360;if(hd==null)return;
+  const so=(screen.orientation&&screen.orientation.angle)||window.orientation||0;GUIDE.heading=(hd+so+360)%360;GUIDE.hSrc="compass";GUIDE.arrow();};
+ const go=()=>{compassOn.done=true;window.addEventListener("deviceorientationabsolute",h,true);window.addEventListener("deviceorientation",h,true);};
+ if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function"){DeviceOrientationEvent.requestPermission().then(r=>{if(r==="granted")go();else toast("Compass not allowed — the arrow will follow your walking direction instead",4500);}).catch(()=>{});}else go();}
+async function wakeOn(){try{if("wakeLock"in navigator&&!GUIDE.wake)GUIDE.wake=await navigator.wakeLock.request("screen");GUIDE.wake?.addEventListener?.("release",()=>{GUIDE.wake=null;});}catch(e){}}
+function wakeOff(){try{GUIDE.wake?.release();}catch(e){}GUIDE.wake=null;}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&(GUIDE.on||TRACK.on))wakeOn();});
+
+/* ---------- the map ---------- */
+const MAP={m:null,layers:{},base:null,baseKey:localStorage.getItem("altc_base")||"sat",me:null,watch:null,sel:null,editing:null,sheetFn:null,dragging:false,fitted:false,showNeighbors:localStorage.getItem("altc_nb")!=="0",
+ el(){return $("#mapWrap");},
+ ensure(){if(this.m)return true;if(!window.L)return false;
+  const w=document.createElement("div");w.id="mapWrap";w.className="hidden";
+  w.innerHTML=`<div id="map"></div><div id="mapTop"><button class="mbtn hidden" id="mbBack" data-act="back" title="Back">‹</button><div class="mt-title"><b>Club map</b><span id="mapSub" class="tiny muted"></span></div><button class="mbtn" data-act="mapBase" title="Satellite / topo" id="mbBase">🛰</button></div>
+   <div id="mapBtns"><button class="mbtn" data-act="mapList" title="Stand list">☰</button><button class="mbtn" data-act="mapLocate" title="Where am I">◎</button><button class="mbtn" data-act="mapAdd" title="Add a pin" id="mbAdd">＋</button><button class="mbtn" data-act="mapMenu" title="More">⋯</button></div>
+   <div id="hud" class="hidden"></div><div id="crosshair" class="hidden">＋</div><div id="sheet" class="hidden"></div>`;
+  document.body.appendChild(w);const c=CFG();
+  this.m=L.map("map",{zoomControl:false,maxZoom:20}).setView([c.lat||CLUB.lat,c.lon||CLUB.lon],14);
+  L.control.scale({imperial:true,metric:false,position:"bottomleft"}).addTo(this.m);this.m.createPane("mePane").style.zIndex=650;
+  this.layers={parcels:L.layerGroup().addTo(this.m),routes:L.layerGroup().addTo(this.m),places:L.layerGroup().addTo(this.m),stands:L.layerGroup().addTo(this.m),guide:L.layerGroup().addTo(this.m),me:L.layerGroup().addTo(this.m)};
+  this.setBase(this.baseKey);
+  this.m.on("zoomend",()=>this.labels());
+  this.m.on("click",()=>{if(!this.editing&&!TRACK.on&&!GUIDE.on&&this.sheetFn&&this.sheetFn!==addSheet)this.closeSheet();});
+  this.m.on("dragstart",()=>{if(GUIDE.on&&GUIDE.follow){GUIDE.follow=false;GUIDE.update();}});
+  return true;},
+ setBase(k){this.baseKey=k;localStorage.setItem("altc_base",k);(this.base||[]).forEach(l=>this.m.removeLayer(l));
+  const o={maxZoom:20,crossOrigin:true};
+  this.base=k==="topo"?[L.tileLayer(TILE_USGS_TOPO,{...o,maxNativeZoom:16,attribution:"USGS The National Map"})]
+   :[L.tileLayer(TILE_USGS_IMG,{...o,maxNativeZoom:16,attribution:"USGS"}),L.tileLayer(TILE_ESRI,{maxZoom:20,maxNativeZoom:19,attribution:"Esri, Maxar, Earthstar Geographics"})];
+  this.base.forEach(l=>l.addTo(this.m));const b=$("#mbBase");if(b)b.textContent=k==="topo"?"🗺":"🛰";},
+ show(){if(!this.ensure())return false;const w=this.el();const tb=$("#tabs");w.style.bottom=(tb&&tb.style.display!=="none"&&tb.offsetHeight)?tb.offsetHeight+"px":"0px";
+  w.classList.remove("hidden");document.body.classList.add("mapopen");$("#mbBack").classList.toggle("hidden",isMember()&&!S.stack.length);$("#mbAdd").classList.toggle("hidden",!canEditMap());
+  this.startGPS();this.refresh();setTimeout(()=>{this.m.invalidateSize();if(!this.fitted){this.fitted=true;this.fit();}},60);return true;},
+ hide(){const w=this.el();if(!w||w.classList.contains("hidden"))return;w.classList.add("hidden");document.body.classList.remove("mapopen");if(!GUIDE.on&&!TRACK.on){this.closeSheetOnly();this.sel=null;this.editing=null;this.stopGPS();}},
+ fit(){const pts=[...stands().filter(s=>s.lat!=null).map(s=>[s.lat,s.lon]),...places().map(p=>[p.lat,p.lon])];const b=L.latLngBounds([]);
+  if(pts.length){const med=a=>[...a].sort((x,y)=>x-y)[Math.floor(a.length/2)];const cl=med(pts.map(p=>p[0])),co=med(pts.map(p=>p[1]));
+   pts.filter(p=>GEO.dist(cl,co,p[0],p[1])<3500).forEach(p=>b.extend(p));}
+  else parcels().filter(p=>p.club).forEach(p=>(p.rings||[]).forEach(r=>GEO.dec(r).forEach(x=>b.extend(x))));
+  if(b.isValid())this.m.fitBounds(b,{padding:[24,24],maxZoom:16});},
+ startGPS(){if(this.watch!=null||!navigator.geolocation)return;this.watch=navigator.geolocation.watchPosition(p=>this.onFix(p),e=>{this.gpsErr=e.code;GUIDE.update();},{enableHighAccuracy:true,maximumAge:2000,timeout:30000});},
+ stopGPS(){if(this.watch!=null){navigator.geolocation.clearWatch(this.watch);this.watch=null;}},
+ onFix(p){const c=p.coords;this.me={lat:c.latitude,lon:c.longitude,acc:c.accuracy,heading:c.heading,speed:c.speed,t:Date.now()};if(PIN.feed)PIN.feed({lat:this.me.lat,lon:this.me.lon,acc:this.me.acc});this.gpsErr=null;this.drawMe();
+  if(this.locWanted){this.locWanted=false;this.m.setView([this.me.lat,this.me.lon],Math.max(this.m.getZoom(),16));}
+  TRACK.onFix(this.me);GUIDE.update();if(this.sheetFn===listSheet)this.renderSheet();},
+ drawMe(){if(!this.m||!this.me)return;const ll=[this.me.lat,this.me.lon];
+  if(!this.meDot){this.meAcc=L.circle(ll,{radius:this.me.acc,color:"#7FB2D6",weight:1,fillOpacity:.12,interactive:false,pane:"mePane"}).addTo(this.layers.me);this.meDot=L.circleMarker(ll,{radius:8,color:"#fff",weight:3,fillColor:"#2f8cff",fillOpacity:1,interactive:false,pane:"mePane"}).addTo(this.layers.me);}
+  else{this.meAcc.setLatLng(ll).setRadius(this.me.acc);this.meDot.setLatLng(ll);}
+  if(GUIDE.on&&GUIDE.follow)this.m.panTo(ll,{animate:true});},
+ refresh(){if(!this.m||this.dragging)return;const Ls=this.layers;Object.entries(Ls).forEach(([k,g])=>{if(k!=="me"&&k!=="guide")g.clearLayers();});
+  const gid=GUIDE.on?GUIDE.target?.standId:null,sid=this.sel?.col==="stands"?this.sel.id:null,rid=this.sel?.col==="routes"?this.sel.id:null,ed=this.editing;
+  for(const p of parcels()){if(!p.club&&!this.showNeighbors)continue;const poly=L.polygon((p.rings||[]).map(GEO.dec),p.club?{color:"#FF6A13",weight:2.5,fillColor:"#FF6A13",fillOpacity:.05}:{color:"#D9CBA8",weight:1.2,dashArray:"5 5",fillOpacity:0.01});
+   poly.on("click",e=>{L.DomEvent.stopPropagation(e);this.open("parcels",p.id);});poly.addTo(Ls.parcels);}
+  for(const r of routes()){const pts=GEO.dec(r.pts);if(pts.length<2)continue;const hot=r.id===rid||(r.stand&&(r.stand===gid||r.stand===sid));
+   const st=r.kind==="road"?{color:"#EDE6D3",weight:hot?5:3,opacity:.75}:r.stand?{color:hot?"#FFE066":"#F2C94C",weight:hot?6:4,opacity:hot?1:.85}:{color:hot?"#FFE066":"#D9CBA8",weight:hot?5:3,opacity:.8,dashArray:"6 6"};
+   const pl=L.polyline(pts,st);pl.on("click",e=>{L.DomEvent.stopPropagation(e);this.open("routes",r.id);});pl.addTo(Ls.routes);}
+  for(const p of places()){const k=PLACE_KINDS[p.kind]||PLACE_KINDS.other,isEd=ed?.col==="places"&&ed.id===p.id,ll=isEd&&ed.ll?ed.ll:[p.lat,p.lon];
+   const mk=L.marker(ll,{icon:L.divIcon({className:"pin-place"+(isEd?" on":""),html:`<span>${k[0]}</span>`,iconSize:[28,28],iconAnchor:[14,14]}),draggable:isEd,zIndexOffset:isEd?2000:0});
+   mk.on("click",e=>{L.DomEvent.stopPropagation(e);this.open("places",p.id);});if(p.name)mk.bindTooltip(esc(p.name),{permanent:true,direction:"right",offset:[13,0],className:"lbl lbl-sm"});this.hookDrag(mk,isEd);mk.addTo(Ls.places);}
+  for(const s of stands()){if(s.lat==null)continue;const isEd=ed?.col==="stands"&&ed.id===s.id,on=sid===s.id||gid===s.id||isEd,ll=isEd&&ed.ll?ed.ll:[s.lat,s.lon];
+   const mk=L.marker(ll,{icon:L.divIcon({className:"pin-stand"+(on?" on":""),html:"<i></i>",iconSize:[24,24],iconAnchor:[12,12]}),draggable:isEd,zIndexOffset:on?2000:1000});
+   mk.on("click",e=>{L.DomEvent.stopPropagation(e);this.open("stands",s.id);});mk.bindTooltip(esc(s.name),{permanent:true,direction:"right",offset:[12,0],className:"lbl"});this.hookDrag(mk,isEd);mk.addTo(Ls.stands);}
+  this.labels();const sub=$("#mapSub");if(sub){const n=stands().filter(s=>s.lat!=null).length;sub.textContent=`${n} of ${stands().length} stands pinned${TILES.savedLabel()?" · "+TILES.savedLabel():""}`;}
+  if(this.sheetFn)this.renderSheet();},
+ hookDrag(mk,on){if(!on)return;mk.on("dragstart",()=>{this.dragging=true;});mk.on("dragend",()=>{this.dragging=false;const ll=mk.getLatLng();this.editing.ll=[ll.lat,ll.lng];this.editing.dragged=true;const ci=$("#coordIn");if(ci)ci.value=ll.lat.toFixed(6)+", "+ll.lng.toFixed(6);});},
+ labels(){if(this.m)this.el().classList.toggle("nolabels",this.m.getZoom()<15);},
+ open(col,id){const fn={stands:standSheet,places:placeSheet,routes:routeSheet,parcels:parcelSheet}[col];const o=DB.get(col,id);if(!o||!fn)return;
+  this.sel={col,id};this.editing=null;$("#crosshair").classList.add("hidden");if(o.lat!=null&&!GUIDE.on)this.m.panTo([o.lat,o.lon]);this.sheet(()=>fn(id));this.refresh();},
+ sheet(fn){this.sheetFn=fn;this.renderSheet();},
+ renderSheet(){const sh=$("#sheet");if(!sh||!this.sheetFn)return;const ae=document.activeElement;if(ae&&sh.contains(ae)&&/INPUT|SELECT|TEXTAREA/.test(ae.tagName))return;
+  const html=this.sheetFn();if(html==null){this.closeSheet();return;}sh.innerHTML=`<div class="grab" data-act="mapSheetClose"></div>`+html;sh.classList.remove("hidden");},
+ closeSheetOnly(){this.sheetFn=null;const sh=$("#sheet");if(sh){sh.classList.add("hidden");sh.innerHTML="";}},
+ closeSheet(){this.closeSheetOnly();this.sel=null;this.editing=null;$("#crosshair")?.classList.add("hidden");this.refresh();}
+};
+
+/* ---------- bottom sheets ---------- */
+const sheetHead=(title,sub="",close="mapSheetClose")=>`<div class="row between" style="align-items:flex-start"><div class="grow"><h2>${title}</h2>${sub?`<div class="tiny muted" style="margin-top:2px">${sub}</div>`:""}</div><button class="mbtn sm" data-act="${close}">✕</button></div>`;
+const fromMe=o=>{const me=MAP.me;if(!me||o.lat==null)return"";const d=GEO.dist(me.lat,me.lon,o.lat,o.lon);return d<10?" · you're right here":` · ${GEO.fmtDist(d)} ${compass(GEO.bearing(me.lat,me.lon,o.lat,o.lon))} of you`;};
+function standSheet(id){const s=DB.get("stands",id);if(!s)return null;if(MAP.editing?.id===id)return editSheet("stands",s);const has=s.lat!=null;const rs=routes().filter(r=>r.stand===id);
+ const last=DB.col("sits").filter(x=>x.stand===id&&x.status==="done").sort((a,b)=>(b.start||"").localeCompare(a.start||""))[0];
+ return`${sheetHead(esc(s.name),(has?`${s.lat.toFixed(5)}, ${s.lon.toFixed(5)}`:"Not pinned on the map yet")+fromMe(s))}
+ <div class="tiny faint" style="margin-top:4px">${pinLine(s)}</div>
+ <div class="tiny muted" style="margin-top:4px">${rs.length?`<span style="color:#F2C94C">━</span> ${rs.length} walk-in route${rs.length>1?"s":""} · `:""}${last?`Last sat ${fmtDate(last.date)} by ${esc(last.hunter)}`:"No sits logged here yet"}</div>
+ ${standNotesHtml(id)}
+ <div class="btnrow" style="margin-top:12px">${has?`<button class="btn primary" data-act="guideTo" data-col="stands" data-id="${id}">➤ Guide me</button>`:""}<button class="btn" data-act="mapSitHere" data-id="${id}">Start a sit</button></div>
+ ${canEditMap()?`<div class="btnrow" style="margin-top:8px"><button class="btn ghost sm" data-act="pinHere" data-col="stands" data-id="${id}">📍 ${has?"Move pin to me":"Pin it where I'm standing"}</button><button class="btn ghost sm" data-act="mapEdit" data-col="stands" data-id="${id}">${has?"Drag / type coords":"Type coords"}</button></div>
+ <div class="btnrow" style="margin-top:8px"><button class="btn ghost sm" data-act="trackStart" data-id="${id}">⏺ Record walk-in route</button>${(s.pinHistory||[]).length&&isAdmin()?`<button class="btn ghost sm" data-act="pinHist" data-col="stands" data-id="${id}">Move history</button>`:""}</div>`:""}`;}
+function placeSheet(id){const p=DB.get("places",id);if(!p)return null;if(MAP.editing?.id===id)return editSheet("places",p);const k=PLACE_KINDS[p.kind]||PLACE_KINDS.other;
+ return`${sheetHead(`${k[0]} ${esc(p.name||k[1])}`,`${k[1]} · ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}${fromMe(p)}`)}<div class="tiny faint" style="margin-top:4px">${pinLine(p)}</div>
+ <div class="btnrow" style="margin-top:12px"><button class="btn primary" data-act="guideTo" data-col="places" data-id="${id}">➤ Guide me</button>${canEditMap()?`<button class="btn" data-act="mapEdit" data-col="places" data-id="${id}">Edit</button>`:""}</div>
+ ${canEditMap()?`<div class="btnrow" style="margin-top:8px"><button class="btn ghost sm" data-act="pinHere" data-col="places" data-id="${id}">📍 Move pin to me</button>${(p.pinHistory||[]).length&&isAdmin()?`<button class="btn ghost sm" data-act="pinHist" data-col="places" data-id="${id}">Move history</button>`:""}</div>`:""}`;}
+function editSheet(col,o){const e=MAP.editing,ll=e.ll||(o.lat!=null?[o.lat,o.lon]:null);
+ return`${sheetHead("Adjust "+esc(o.name||(PLACE_KINDS[o.kind]||[])[1]||"pin"),o.lat!=null?"Drag the pin on the map, or type coordinates.":"Type coordinates, or move the map so the ＋ is on the spot.","mapEditCancel")}
+ <label class="field"><span>Coordinates</span><input type="text" id="coordIn" autocomplete="off" placeholder="33.0829, -93.7184" value="${ll?(+ll[0]).toFixed(6)+", "+(+ll[1]).toFixed(6):""}"><div class="hint">Decimal (33.0829, -93.7184) or degrees + minutes (N33 04.97 W93 43.11) both work.</div></label>
+ <button class="btn ghost sm wide" style="margin-top:8px" data-act="mapUseCross">Use the ＋ in the middle of the map</button>
+ ${col==="places"?`<div class="grid2"><label class="field"><span>Name</span><input type="text" id="pinName" value="${esc(o.name||"")}"></label><label class="field"><span>Type</span><select id="pinKind">${Object.entries(PLACE_KINDS).map(([k,v])=>`<option value="${k}" ${o.kind===k?"selected":""}>${v[0]} ${v[1]}</option>`).join("")}</select></label></div>`:""}
+ <div class="btnrow" style="margin-top:12px"><button class="btn ghost" data-act="mapEditCancel">Cancel</button><button class="btn primary" data-act="mapEditSave">Save</button></div>
+ ${col==="places"?`<button class="btn danger sm wide" style="margin-top:10px" data-act="placeDel" data-id="${o.id}">Remove this pin</button>`:""}`;}
+function routeSheet(id){const r=DB.get("routes",id);if(!r)return null;const len=r.len||GEO.len(GEO.dec(r.pts));
+ return`${sheetHead(esc(r.name||"Trail"),`${GEO.fmtDist(len)} · ${r.kind==="road"?"road":r.stand?"walk-in route to "+esc(standName(r.stand)):"not linked to a stand"}${r.by?" · "+esc(r.by):""}`)}
+ ${canEditMap()?`<label class="field"><span>Name</span><input type="text" id="rtName" value="${esc(r.name||"")}"></label>
+ <label class="field"><span>Walk-in route for</span><select id="rtStand"><option value="">— not linked —</option>${stands().map(s=>`<option value="${s.id}" ${s.id===r.stand?"selected":""}>${esc(s.name)}</option>`).join("")}</select></label>
+ <div class="btnrow" style="margin-top:12px"><button class="btn danger sm" data-act="routeDel" data-id="${id}">Delete</button><button class="btn primary" data-act="routeSave" data-id="${id}">Save</button></div>`:""}`;}
+function parcelSheet(id){const p=DB.get("parcels",id);if(!p)return null;
+ return`${sheetHead(esc(p.owner||"Parcel"),`${p.club?"Club land":"Neighbor"} · ${Math.round(p.acres||0)} acres${p.note?" · "+esc(p.note):""}`)}
+ <p class="tiny faint" style="margin-top:8px">County tax-map line — close, but not a survey. Near a neighbor's line, go by the paint on the trees, not the phone.</p>
+ ${isAdmin()?`<button class="btn ghost sm wide" style="margin-top:10px" data-act="parcelToggle" data-id="${id}">${p.club?"Mark as neighbor (not club land)":"Mark as club land"}</button>`:""}`;}
+function listSheet(){const me=MAP.me;const rows=stands().map(s=>({s,d:s.lat!=null&&me?GEO.dist(me.lat,me.lon,s.lat,s.lon):null}));
+ rows.sort((a,b)=>(a.s.lat==null)-(b.s.lat==null)||(a.d??1e12)-(b.d??1e12)||a.s.name.localeCompare(b.s.name));
+ return`${sheetHead("Stands",me?"Nearest to you first":"Turn on location to sort by distance")}<div class="mlist">${rows.map(({s,d})=>`<div class="item" data-act="mapGoStand" data-id="${s.id}"><div class="grow"><div class="t">${esc(s.name)}</div><div class="s">${s.lat==null?"Not pinned yet":d!=null?`${GEO.fmtDist(d)} ${compass(GEO.bearing(me.lat,me.lon,s.lat,s.lon))}`:"Pinned"}${routes().some(r=>r.stand===s.id)?" · walk-in route":""}</div></div><span class="faint">›</span></div>`).join("")}</div>`;}
+function menuSheet(){const tl=TILES.savedLabel();
+ return`${sheetHead("Map options")}<div class="mlist">
+ <div class="item" data-act="tilesSave"><div class="grow"><div class="t">⬇ Save map for no-signal use</div><div class="s">${TILES.busy?TILES.progress():tl?tl+" · tap to update":"Do this once on Wi-Fi — satellite + topo for the club land"}</div></div></div>
+ ${canEditMap()?`<div class="item" data-act="trackStart"><div class="grow"><div class="t">⏺ Record a walk-in route</div><div class="s">Walk it once with the app open; everyone can follow it after</div></div></div>`:""}
+ <div class="item" data-act="mapNb"><div class="grow"><div class="t">${MAP.showNeighbors?"Hide":"Show"} neighbors' property lines</div><div class="s">Dashed lines are adjoining parcels</div></div></div>
+ <div class="item" data-act="mapFit"><div class="grow"><div class="t">Zoom to the property</div></div></div>
+ ${isAdmin()?`<div class="item" data-act="nav" data-view="mapImport"><div class="grow"><div class="t">Import pins, trails &amp; property lines</div><div class="s">From a .geojson, .kml or .gpx file (onX, Google Earth, GPS units)</div></div></div>`:""}
+ </div><p class="tiny faint" style="margin-top:10px">Imagery: Esri, USGS. Topo: USGS. Property lines are county tax maps — not a survey.</p>`;}
+function addSheet(){return`${sheetHead("Add a pin","Standing on the spot gives the best pin. Use the ＋ to drop one from home.")}
+ <div class="grid2"><label class="field"><span>What is it?</span><select id="addKind"><option value="stand">🟠 Stand / blind</option>${Object.entries(PLACE_KINDS).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join("")}</select></label>
+ <label class="field"><span>Name</span><input type="text" id="addName" placeholder="e.g. Pipeline Ladder"></label></div>
+ <div class="btnrow" style="margin-top:12px"><button class="btn primary" data-act="addGPS">📍 Where I'm standing</button><button class="btn" data-act="addCross">At the ＋</button></div>`;}
+function histSheet(col,id){const o=DB.get(col,id);if(!o)return null;const H=o.pinHistory||[];
+ return`${sheetHead("Pin history · "+esc(o.name||""),"Now: "+pinLine(o))}<div class="mlist">${H.map((x,i)=>({x,i})).reverse().map(({x,i})=>`<div class="item"><div class="grow"><div class="t">${GEO.ft(GEO.dist(x.lat,x.lon,o.lat,o.lon))} ft from the current pin</div><div class="s">${x.src==="import"?"From the map file":esc(x.by||"")}${x.at?" · "+fmtDateY(x.at):""}${x.acc?" · ±"+GEO.ft(x.acc)+" ft":""}</div></div><button class="btn sm ghost" data-act="pinRestore" data-col="${col}" data-id="${id}" data-i="${i}">Put it back</button></div>`).join("")||`<p class="small muted">No earlier spots.</p>`}</div>`;}
+function trackSaveSheet(){return`${sheetHead("Save this route?",`You walked ${GEO.fmtDist(TRACK.dist())}. Save it so the next person can follow your path in.`,"trackDiscard")}
+ <label class="field"><span>Walk-in route for</span><select id="trkStand"><option value="">— not linked to a stand —</option>${stands().map(s=>`<option value="${s.id}" ${s.id===TRACK.stand?"selected":""}>${esc(s.name)}</option>`).join("")}</select></label>
+ <label class="field"><span>Name (optional)</span><input type="text" id="trkName" placeholder="e.g. From the cabin, the dry way"></label>
+ <div class="btnrow" style="margin-top:12px"><button class="btn ghost" data-act="trackDiscard">Don't save</button><button class="btn primary" data-act="trackSave">Save route</button></div>`;}
+
+/* ---------- breadcrumb / route recording ---------- */
+const TRACK={on:false,pts:[],stand:null,
+ begin(stand){this.on=true;this.pts=[];this.stand=stand||null;if(MAP.me)this.onFix(MAP.me);},
+ onFix(f){if(!this.on)return;const l=this.pts[this.pts.length-1];if(f.acc<=25&&(!l||GEO.dist(l[0],l[1],f.lat,f.lon)>=4))this.pts.push([f.lat,f.lon]);if(!GUIDE.on)this.hud();},
+ dist(){return GEO.len(this.pts);},
+ hud(){if(GUIDE.on||!this.on)return;const me=MAP.me;
+  $("#hud").innerHTML=`<div class="hud-name">⏺ Recording a route${this.stand?" to "+esc(standName(this.stand)):""}</div><div class="hud-big">${GEO.fmtDist(this.dist())}</div>
+  <div class="hud-sub">${me?`GPS ±${GEO.ft(me.acc)} ft`:"Waiting for GPS…"} · keep the app open and walk the way you'd go in</div>
+  <div class="btnrow" style="margin-top:10px"><button class="btn sm ghost" data-act="trackDiscard">Cancel</button><button class="btn sm primary" data-act="trackStop">Stop &amp; save</button></div>`;
+  MAP.layers.guide.clearLayers();if(this.pts.length>1)L.polyline(this.pts,{color:"#2f8cff",weight:4,interactive:false}).addTo(MAP.layers.guide);},
+ stopRec(){this.on=false;$("#hud").classList.add("hidden");document.body.classList.remove("guiding");wakeOff();
+  if(this.pts.length<5||this.dist()<25){toast("Too short to save — walk at least 30 yards");this.reset();return;}MAP.sheet(trackSaveSheet);},
+ reset(){this.on=false;this.pts=[];this.stand=null;MAP.layers.guide?.clearLayers();if(!GUIDE.on){$("#hud")?.classList.add("hidden");document.body.classList.remove("guiding");}}
+};
+
+/* ---------- Guide me ---------- */
+const GUIDE={on:false,target:null,heading:null,hSrc:null,follow:true,wake:null,brg:null,rot:0,
+ start(col,id){const o=DB.get(col,id);if(!o||o.lat==null)return toast("That one isn't pinned on the map yet");
+  this.on=true;this.arrived=false;this.follow=true;this.target={col,id,lat:o.lat,lon:o.lon,name:o.name||(PLACE_KINDS[o.kind]||[])[1]||"pin",standId:col==="stands"?id:null};
+  compassOn();wakeOn();MAP.sel={col,id};MAP.editing=null;MAP.closeSheetOnly();MAP.startGPS();TRACK.begin(this.target.standId);
+  $("#hud").classList.remove("hidden");document.body.classList.add("guiding");MAP.refresh();
+  const b=L.latLngBounds([[o.lat,o.lon]]);if(MAP.me)b.extend([MAP.me.lat,MAP.me.lon]);routes().filter(r=>r.stand&&r.stand===this.target.standId).forEach(r=>GEO.dec(r.pts).forEach(p=>b.extend(p)));
+  if(MAP.me){MAP.m.fitBounds(b,{padding:[70,70],maxZoom:18});this.follow=false;setTimeout(()=>{if(this.on){this.follow=true;}},5000);}else MAP.m.setView([o.lat,o.lon],17);this.update();},
+ rotTo(t){let d=((t-this.rot)%360+540)%360-180;this.rot+=d;return this.rot;},
+ arrow(){if(!this.on||this.brg==null||this.hSrc!=="compass")return;const now=performance.now();if(now-(this._ta||0)<70)return;this._ta=now;const a=$("#hud .arrow");if(a)a.style.transform=`rotate(${this.rotTo(this.brg-this.heading)}deg)`;},
+ update(){if(!this.on)return;const hud=$("#hud"),me=MAP.me,t=this.target;
+  const btns=`<div class="btnrow" style="margin-top:10px">${!this.follow&&me?`<button class="btn sm ghost" data-act="guideRecenter">◎ Follow me</button>`:""}<button class="btn sm" data-act="guideEnd">End</button></div>`;
+  if(!me){hud.innerHTML=`<div class="hud-name">Guiding to ${esc(t.name)}</div><div class="hud-big" style="font-size:24px">Finding you…</div><div class="hud-sub">${MAP.gpsErr===1?"Location is turned off for this app — allow it in your phone's settings":"Waiting for GPS. Step out from under heavy cover."}</div>${btns}`;return;}
+  const d=GEO.dist(me.lat,me.lon,t.lat,t.lon),brg=GEO.bearing(me.lat,me.lon,t.lat,t.lon);this.brg=brg;
+  let head=this.hSrc==="compass"?this.heading:null,src=head!=null?"compass":null;if(head==null&&me.speed>0.6&&me.heading!=null&&!isNaN(me.heading)){head=me.heading;src="gps";}
+  const near=d<=Math.max(12,me.acc*0.8);if(near&&!this.arrived){this.arrived=true;if(navigator.vibrate)navigator.vibrate([90,60,90]);}
+  MAP.layers.guide.clearLayers();L.polyline([[me.lat,me.lon],[t.lat,t.lon]],{color:"#FF6A13",weight:2,dashArray:"4 7",interactive:false}).addTo(MAP.layers.guide);
+  if(TRACK.pts.length>1)L.polyline(TRACK.pts,{color:"#2f8cff",weight:3,opacity:.9,interactive:false}).addTo(MAP.layers.guide);
+  const rot=this.rotTo(head==null?brg:brg-head);
+  hud.innerHTML=`<div class="hud-row"><div class="arrow${head==null?" north":""}" style="transform:rotate(${rot}deg)"><svg viewBox="0 0 100 100"><path d="M50 5 L82 90 L50 71 L18 90 Z"/></svg></div>
+   <div class="grow"><div class="hud-name">${esc(t.name)}</div><div class="hud-big">${near?"You're there":GEO.fmtDist(d)}</div>
+   <div class="hud-sub">${near?`Look around — GPS is good to about ${GEO.ft(me.acc)} ft`:`Head ${compass(brg)} (${Math.round(brg)}°)`} · GPS ±${GEO.ft(me.acc)} ft</div>
+   <div class="hud-sub faint">${src==="compass"?"Hold the phone flat, top pointing where you're walking":src==="gps"?"Arrow follows the way you're walking":"No compass yet — arrow points from north. Start walking and it will turn with you."}</div></div></div>${btns}`;},
+ stop(){this.on=false;this.target=null;$("#hud").classList.add("hidden");document.body.classList.remove("guiding");MAP.layers.guide.clearLayers();wakeOff();
+  if(canEditMap()&&TRACK.pts.length>=5&&TRACK.dist()>=30){TRACK.on=false;MAP.sheet(trackSaveSheet);}else{TRACK.reset();MAP.closeSheet();}MAP.refresh();}
+};
+
+/* ---------- offline tiles (public-domain USGS imagery + topo) ---------- */
+const TILES={busy:false,done:0,total:0,fail:0,
+ savedLabel(){try{const s=JSON.parse(localStorage.getItem("altc_tiles")||"null");return s?`map saved ${fmtDate(s.at)}`:"";}catch(e){return"";}},
+ progress(){return`Saving… ${this.done} of ${this.total}${this.fail?` (${this.fail} missed)`:""}`;},
+ keys(){const boxes=[],pad=0.004;
+  parcels().filter(p=>p.club).forEach(p=>{const pts=(p.rings||[]).flatMap(GEO.dec);if(!pts.length)return;const la=pts.map(x=>x[0]),lo=pts.map(x=>x[1]);boxes.push([Math.min(...la)-pad,Math.min(...lo)-pad,Math.max(...la)+pad,Math.max(...lo)+pad]);});
+  [...stands().filter(s=>s.lat!=null),...places()].forEach(s=>boxes.push([s.lat-pad,s.lon-pad,s.lat+pad,s.lon+pad]));
+  const tx=(lon,z)=>Math.floor((lon+180)/360*2**z),ty=(lat,z)=>{const r=lat*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z);};const set=new Set();
+  for(let z=12;z<=16;z++)for(const b of boxes)for(let x=tx(b[1],z);x<=tx(b[3],z);x++)for(let y=ty(b[2],z);y<=ty(b[0],z);y++)set.add(z+"/"+y+"/"+x);return[...set];},
+ async save(){if(this.busy)return;if(!navigator.onLine)return toast("Do this where you have Wi-Fi or good signal");if(!("caches"in window))return toast("This phone can't save maps for offline use");
+  const urls=[];for(const k of this.keys()){const[z,y,x]=k.split("/");for(const T of[TILE_USGS_IMG,TILE_USGS_TOPO])urls.push(T.replace("{z}",z).replace("{y}",y).replace("{x}",x));}
+  if(!urls.length)return toast("Pin some stands or import property lines first");if(urls.length>9000)return toast("That area is too big to save");
+  if(!confirm(`Save ${urls.length} map pieces (about ${Math.max(1,Math.round(urls.length*20/1024))} MB) so the map works with no signal? Best on Wi-Fi.`))return;
+  this.busy=true;this.done=0;this.fail=0;this.total=urls.length;MAP.renderSheet();const cache=await caches.open(TILES_CACHE);let i=0;
+  const work=async()=>{while(i<urls.length){const u=urls[i++];try{if(!(await cache.match(u))){const r=await fetch(u,{mode:"cors"});if(r.ok)await cache.put(u,r);else this.fail++;}}catch(e){this.fail++;}this.done++;if(this.done%25===0)MAP.renderSheet();}};
+  await Promise.all(Array.from({length:6},work));this.busy=false;
+  if(this.fail>this.total/2)toast("The map server wouldn't let this phone save the map. It will still work wherever you have signal.",6000);
+  else{localStorage.setItem("altc_tiles",JSON.stringify({at:new Date().toISOString(),n:this.total-this.fail}));toast(`Map saved for no-signal use${this.fail?` — ${this.fail} pieces missed, run it again to fill in`:""}`,5000);}
+  MAP.refresh();MAP.renderSheet();}
+};
+
+/* ---------- import from a map file ---------- */
+const IMP_STOP=new Set(["land","timber","company","llc","inc","trust","farms","farm","hunting","club","the","and","etux","brothers","bros","estate","family","properties","property","boundary"]);
+const normName=s=>String(s||"").toLowerCase().replace(/\(.*?\)/g,"").replace(/['’`]/g,"").replace(/[^a-z0-9]/g,"");
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t;}}return d[b.length];}
+const IMPORT={
+ async read(file){if(!file)return;let items;try{items=this.parse(await file.text(),file.name);}catch(e){console.error(e);return toast("Couldn't read that file. It needs to be .geojson, .kml or .gpx.",5000);}
+  if(!items.length)return toast("Didn't find any pins, lines or boundaries in that file",4000);S.imp=this.review(items,file.name);render();},
+ parse(txt,name){const t=txt.trim();if(t.startsWith("{")||/\.(geo)?json$/i.test(name))return this.gj(JSON.parse(t));const x=new DOMParser().parseFromString(t,"application/xml");if(x.getElementsByTagName("parsererror").length)throw new Error("bad xml");return x.getElementsByTagName("gpx").length?this.gpx(x):this.kml(x);},
+ gj(d){const out=[],sw=c=>[+c[1],+c[0]];const feats=d.type==="FeatureCollection"?d.features||[]:d.type==="Feature"?[d]:[];
+  for(const f of feats){const p=f.properties||{},g=f.geometry;if(!g)continue;const b={name:String(p.title??p.name??"").trim(),type:String(p.type??p.sym??p.kind??"").trim(),note:String(p.comment??p.description??p.desc??"").trim(),created:String(p.created??p.time??"")};
+   if(g.type==="Point")out.push({...b,kind:"point",c:sw(g.coordinates)});else if(g.type==="MultiPoint")g.coordinates.forEach(c=>out.push({...b,kind:"point",c:sw(c)}));
+   else if(g.type==="LineString")out.push({...b,kind:"line",c:g.coordinates.map(sw)});else if(g.type==="MultiLineString")g.coordinates.forEach(l=>out.push({...b,kind:"line",c:l.map(sw)}));
+   else if(g.type==="Polygon")out.push({...b,kind:"poly",c:[g.coordinates[0].map(sw)]});else if(g.type==="MultiPolygon")out.push({...b,kind:"poly",c:g.coordinates.map(pg=>pg[0].map(sw))});}
+  return out.filter(i=>i.kind!=="point"||(isFinite(i.c[0])&&isFinite(i.c[1])));},
+ kml(x){const out=[],tx=(el,tag)=>{const n=el.getElementsByTagName(tag)[0];return n?n.textContent.trim():"";},cs=s=>s.trim().split(/\s+/).map(t=>t.split(",").map(Number)).filter(a=>a.length>=2&&isFinite(a[0])&&isFinite(a[1])).map(a=>[a[1],a[0]]);
+  for(const pm of x.getElementsByTagName("Placemark")){const b={name:tx(pm,"name"),type:tx(pm,"styleUrl").replace(/^#/,""),note:tx(pm,"description").replace(/<[^>]+>/g," ").slice(0,200),created:tx(pm,"when")};
+   for(const pt of pm.getElementsByTagName("Point")){const c=cs(tx(pt,"coordinates"));if(c[0])out.push({...b,kind:"point",c:c[0]});}
+   for(const ls of pm.getElementsByTagName("LineString")){const c=cs(tx(ls,"coordinates"));if(c.length>1)out.push({...b,kind:"line",c});}
+   const polys=[...pm.getElementsByTagName("Polygon")].map(pg=>cs(tx(pg.getElementsByTagName("outerBoundaryIs")[0]||pg,"coordinates"))).filter(r=>r.length>2);if(polys.length)out.push({...b,kind:"poly",c:polys});}
+  return out;},
+ gpx(x){const out=[],tx=(el,tag)=>{const n=[...el.children].find(c=>c.localName===tag);return n?n.textContent.trim():"";},pt=e=>[+e.getAttribute("lat"),+e.getAttribute("lon")];
+  for(const w of x.getElementsByTagName("wpt"))out.push({name:tx(w,"name"),type:tx(w,"type")||tx(w,"sym"),note:tx(w,"desc")||tx(w,"cmt"),created:tx(w,"time"),kind:"point",c:pt(w)});
+  for(const t of x.getElementsByTagName("trk"))for(const s of t.getElementsByTagName("trkseg")){const c=[...s.getElementsByTagName("trkpt")].map(pt);if(c.length>1)out.push({name:tx(t,"name"),type:"trail",note:tx(t,"desc"),created:"",kind:"line",c});}
+  for(const r of x.getElementsByTagName("rte")){const c=[...r.getElementsByTagName("rtept")].map(pt);if(c.length>1)out.push({name:tx(r,"name"),type:"trail",note:"",created:"",kind:"line",c});}
+  return out;},
+ cls(it){const ty=it.type.toLowerCase(),nm=it.name.toLowerCase(),st=/stand|blind|tripod|ladder|leaner|climb|hang|saddle|tower|shoot|box/;
+  const pk=s=>/feeder/.test(s)?"feeder":/gate/.test(s)?"gate":/parking/.test(s)?"parking":/club|camp|cabin|lodge|structure|house|barn|shed/.test(s)?"cabin":/water|pond|lake|creek|slough|river/.test(s)?"water":/camera|trailcam/.test(s)?"camera":/plot|food|agri|field|crop/.test(s)?"plot":null;
+  if(st.test(ty))return"stand";const a=pk(ty);if(a)return a;if(st.test(nm))return"stand";return pk(nm)||"unknown";},
+ review(items,fname){const pts=items.filter(i=>i.kind==="point"),lines=items.filter(i=>i.kind==="line"),polys=items.filter(i=>i.kind==="poly");
+  const med=a=>[...a].sort((x,y)=>x-y)[Math.floor(a.length/2)];const cLat=pts.length?med(pts.map(p=>p.c[0])):CFG().lat,cLon=pts.length?med(pts.map(p=>p.c[1])):CFG().lon;
+  const far=c=>GEO.dist(cLat,cLon,c[0],c[1])>25000,ex=stands();const st=[],pl=[],kc={};
+  for(const it of pts){let k=this.cls(it);const n=normName(it.name);let match=null,check=false;
+   if(n){match=ex.find(s=>normName(s.name)===n)||null;if(!match){const c=ex.find(s=>{const m=normName(s.name);return m.length>=4&&n.length>=4&&(lev(m,n)<=1||m.includes(n)||n.includes(m));});if(c){match=c;check=true;}}}
+   if(k==="unknown")k=match&&!check?"stand":"other";
+   if(k==="stand")st.push({it,name:it.name,act:far(it.c)?"skip":match?match.id:it.name?"new":"skip",check,far:far(it.c)});
+   else{kc[k]=(kc[k]||0)+1;pl.push({it,kind:k,name:it.name||`${PLACE_KINDS[k][1]} ${kc[k]}`,on:!far(it.c),far:far(it.c)});}}
+  const by={};st.forEach((r,i)=>{if(r.act!=="new"&&r.act!=="skip")(by[r.act]??=[]).push(i);});
+  for(const ids of Object.values(by)){if(ids.length<2)continue;const sc=i=>(/\bnew\b/i.test(st[i].it.name)?1e15:0)+(Date.parse(st[i].it.created)||0);ids.sort((a,b)=>sc(b)-sc(a));ids.slice(1).forEach(i=>{st[i].act="skip";st[i].dupe=true;});}
+  const pc=polys.map(it=>({it,owner:it.name||"Parcel",acres:Math.round(it.c.reduce((t,r)=>t+GEO.acres(r),0)*10)/10,hasStand:st.some(r=>r.act!=="skip"&&it.c.some(ring=>GEO.inside(r.it.c,ring)))}));
+  const freq={};pc.forEach(p=>new Set(p.owner.toLowerCase().split(/[^a-z]+/).filter(w=>w.length>=4&&!IMP_STOP.has(w))).forEach(w=>freq[w]=(freq[w]||0)+1));
+  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1])[0];const owners=CFG().ownerNames||(top&&top[1]>=2?top[0][0].toUpperCase()+top[0].slice(1):"");
+  const I={fname,stands:st,places:pl,parcels:pc,owners,nb:true,routes:[]};this.club(I);
+  const cand=[...st.map((r,i)=>({v:"row:"+i,name:r.name,c:r.it.c,ok:r.act!=="skip"})),...ex.filter(s=>s.lat!=null).map(s=>({v:s.id,name:s.name,c:[s.lat,s.lon],ok:true}))].filter(c=>c.ok);let rn=0;
+  I.routes=lines.map(it=>{const nm=normName(it.name);let link="";const byName=nm&&cand.find(c=>normName(c.name).length>=3&&nm.includes(normName(c.name)));
+   if(byName)link=byName.v;else if(it.type.toLowerCase()!=="road"){let best=null;for(const e of[it.c[it.c.length-1],it.c[0]])for(const c of cand){const d=GEO.dist(e[0],e[1],c.c[0],c.c[1]);if(d<60&&(!best||d<best.d))best={d,v:c.v};}if(best)link=best.v;}
+   return{it,name:it.name||(it.type.toLowerCase()==="road"?"Road":`Trail ${++rn}`),link,on:!far(it.c[0]),len:Math.round(GEO.len(it.c))};});
+  return I;},
+ club(I){const toks=String(I.owners||"").toLowerCase().split(/[,;]+/).map(s=>s.trim()).filter(Boolean);
+  I.parcels.forEach(p=>{const o=p.owner.toLowerCase();p.byName=toks.some(t=>o.includes(t));p.club=p.byName||p.hasStand;});},
+ capture(){const I=S.imp;if(!I)return;const v=id=>$("#"+id);
+  I.stands.forEach((r,i)=>{if(v("is-act-"+i))r.act=v("is-act-"+i).value;if(v("is-name-"+i))r.name=v("is-name-"+i).value;});
+  I.places.forEach((r,i)=>{if(v("ip-on-"+i))r.on=v("ip-on-"+i).checked;if(v("ip-name-"+i))r.name=v("ip-name-"+i).value;if(v("ip-kind-"+i))r.kind=v("ip-kind-"+i).value;});
+  I.parcels.forEach((r,i)=>{if(v("ipc-"+i))r.club=v("ipc-"+i).checked;});I.routes.forEach((r,i)=>{if(v("ir-on-"+i))r.on=v("ir-on-"+i).checked;if(v("ir-name-"+i))r.name=v("ir-name-"+i).value;if(v("ir-st-"+i))r.link=v("ir-st-"+i).value;});
+  if(v("impOwners"))I.owners=v("impOwners").value;if(v("impNb"))I.nb=v("impNb").checked;},
+ html(){const I=S.imp;const ll=c=>`${c[0].toFixed(5)}, ${c[1].toFixed(5)}`;const clubAc=Math.round(I.parcels.filter(p=>p.club).reduce((t,p)=>t+p.acres,0));
+  const sOpts=sel=>`<option value="new" ${sel==="new"?"selected":""}>➕ Add as a new stand</option><option value="skip" ${sel==="skip"?"selected":""}>Skip it</option><optgroup label="Same stand as…">${stands().map(s=>`<option value="${s.id}" ${s.id===sel?"selected":""}>${esc(s.name)}${s.lat!=null?" (pinned)":""}</option>`).join("")}</optgroup>`;
+  const rOpts=sel=>`<option value="">— not linked —</option><optgroup label="From this file">${I.stands.map((r,i)=>`<option value="row:${i}" ${sel==="row:"+i?"selected":""}>${esc(r.name||"Unnamed stand "+(i+1))}</option>`).join("")}</optgroup><optgroup label="Already in the app">${stands().map(s=>`<option value="${s.id}" ${s.id===sel?"selected":""}>${esc(s.name)}</option>`).join("")}</optgroup>`;
+  return`${backBtn()}<h1 style="margin:8px 0 4px">Review the import</h1><p class="small muted">${esc(I.fname)} — nothing is saved until you tap Import at the bottom. Re-importing the same file later won't make duplicates.</p>
+  <div class="sec-h"><h2>Stands (${I.stands.length})</h2></div><div class="card list">${I.stands.map((r,i)=>`<div class="imp-row"><div class="row between"><b>${esc(r.it.name||"(no name)")}</b><span class="tiny faint">${esc(r.it.type)}</span></div>
+   <div class="tiny muted">${ll(r.it.c)}${r.check?' · <span style="color:var(--orange)">close name — check the match</span>':""}${r.dupe?" · older pin for the same stand":""}${r.far?" · far from the property":""}</div>
+   <div class="grid2"><select id="is-act-${i}" data-row="${i}">${sOpts(r.act)}</select><input type="text" id="is-name-${i}" class="${r.act==="new"?"":"invis"}" value="${esc(r.name)}" placeholder="Name for the new stand"></div></div>`).join("")||`<p class="small muted">None.</p>`}</div>
+  <div class="sec-h"><h2>Feeders, gates &amp; other pins (${I.places.length})</h2></div><div class="card list">${I.places.map((r,i)=>`<div class="imp-row"><label class="chk"><input type="checkbox" id="ip-on-${i}" ${r.on?"checked":""}><span class="grow"><b>${esc(r.it.name||"(no name)")}</b> <span class="tiny faint">${esc(r.it.type)}</span><div class="tiny muted">${ll(r.it.c)}${r.far?' · <span style="color:var(--orange)">far from the property</span>':""}</div></span></label>
+   <div class="grid2"><select id="ip-kind-${i}">${Object.entries(PLACE_KINDS).map(([k,v])=>`<option value="${k}" ${r.kind===k?"selected":""}>${v[0]} ${v[1]}</option>`).join("")}</select><input type="text" id="ip-name-${i}" value="${esc(r.name)}"></div></div>`).join("")||`<p class="small muted">None.</p>`}</div>
+  <div class="sec-h"><h2>Property lines (${I.parcels.length})</h2></div><div class="card">
+   <label class="field" style="margin-top:0"><span>Club landowner names</span><input type="text" id="impOwners" value="${esc(I.owners)}" placeholder="e.g. Allen"><div class="hint">A parcel is checked as club land if its owner contains any of these (separate with commas), or a stand sits inside it.</div></label>
+   <button class="btn sm ghost" style="margin-top:8px" data-act="impApply">Re-check parcels</button>
+   <div class="list" style="margin-top:10px">${I.parcels.map((p,i)=>`<label class="chk"><input type="checkbox" id="ipc-${i}" data-ac="${p.acres}" ${p.club?"checked":""}><span class="grow"><b>${esc(p.owner)}</b><div class="tiny muted">${p.acres} ac${p.hasStand?" · stand inside":""}${p.it.note?" · "+esc(p.it.note):""}</div></span></label>`).join("")}</div>
+   <div class="small" style="margin-top:10px">Club land checked: <b id="impAcres">${clubAc.toLocaleString()}</b> acres${CLUB.acres?` <span class="muted">(DMAP enrollment: ${CLUB.acres.toLocaleString()})</span>`:""}</div>
+   <label class="chk"><input type="checkbox" id="impNb" ${I.nb?"checked":""}><span>Also show unchecked parcels as neighbors (dashed lines)</span></label></div>
+  <div class="sec-h"><h2>Trails &amp; roads (${I.routes.length})</h2></div><div class="card list">${I.routes.map((r,i)=>`<div class="imp-row"><label class="chk"><input type="checkbox" id="ir-on-${i}" ${r.on?"checked":""}><span class="grow"><b>${esc(r.it.name||r.name)}</b> <span class="tiny faint">${esc(r.it.type)} · ${GEO.fmtDist(r.len)}</span></span></label>
+   <div class="grid2"><input type="text" id="ir-name-${i}" value="${esc(r.name)}"><select id="ir-st-${i}">${rOpts(r.link)}</select></div></div>`).join("")||`<p class="small muted">None.</p>`}</div>
+  <p class="tiny faint" style="margin-top:10px">Trails linked to a stand show up as its walk-in route when someone taps Guide me.</p>
+  <div class="btnrow" style="margin-top:16px"><button class="btn ghost" data-act="impCancel">Start over</button><button class="btn primary" data-act="impSave">Import</button></div>`;},
+ save(){this.capture();const I=S.imp,at=new Date().toISOString(),by=ME.name,rowStand={},n={upd:0,add:0,pl:0,pc:0,rt:0};
+  I.stands.forEach((r,i)=>{if(r.act==="skip")return;let id=r.act;if(r.act==="new"){const nm=(r.name||"").trim();if(!nm)return;const ex=stands().find(s=>s.name.toLowerCase()===nm.toLowerCase());id=ex?ex.id:DB.put("stands",{name:nm}).id;n.add++;}else n.upd++;
+   savePin("stands",id,{lat:r.it.c[0],lon:r.it.c[1],src:"import",by,at:r.it.created||at});rowStand[i]=id;});
+  I.places.forEach(r=>{if(!r.on)return;const id="p-"+GEO.hash(r.it.c[0].toFixed(6)+","+r.it.c[1].toFixed(6));DB.put("places",{id,name:(r.name||"").trim(),kind:r.kind,by,at,removed:false});savePin("places",id,{lat:r.it.c[0],lon:r.it.c[1],src:"import",by,at:r.it.created||at});n.pl++;});
+  I.parcels.forEach(p=>{if(!p.club&&!I.nb)return;const rings=p.it.c.map(r=>GEO.enc(r));DB.put("parcels",{id:"pc-"+GEO.hash(rings.join("|")),owner:p.owner,note:p.it.note||"",club:!!p.club,acres:p.acres,rings,by,at,removed:false});n.pc++;});
+  I.routes.forEach(r=>{if(!r.on)return;const pts=GEO.simplify(r.it.c,2);const stand=r.link.startsWith("row:")?(rowStand[+r.link.slice(4)]||null):(r.link||null);const enc=GEO.enc(pts);
+   DB.put("routes",{id:"r-"+GEO.hash(enc),name:(r.name||"").trim(),kind:r.it.type.toLowerCase()==="road"?"road":"trail",stand,pts:enc,len:Math.round(GEO.len(pts)),by,at,removed:false});n.rt++;});
+  if(I.owners)DB.put("config",{id:"main",ownerNames:I.owners});
+  S.imp=null;MAP.fitted=false;toast(`Imported: ${n.upd} stands pinned, ${n.add} new stands, ${n.pl} pins, ${n.pc} property lines, ${n.rt} trails`,6000);tab("map");}
+};
+async function vMapImport(){if(!isAdmin())return`${backBtn()}<p class="muted" style="margin-top:12px">Only admins can import map files.</p>`;
+ if(S.imp)return IMPORT.html();
+ return`${backBtn()}<h1 style="margin:8px 0 4px">Import a map file</h1><p class="small muted">Bring in stands, feeders, gates, trails and property lines from another mapping app. You'll review everything before anything is saved.</p>
+ <div class="card" style="margin-top:12px"><label class="field" style="margin-top:0"><span>Map file (.geojson, .kml or .gpx)</span><input type="file" id="impFile" accept=".geojson,.json,.kml,.gpx,application/json,application/geo+json,application/vnd.google-earth.kml+xml,application/gpx+xml,text/xml"></label>
+ <p class="tiny faint" style="margin-top:10px">onX: My Content › Select › Export. Google Earth: right-click a folder › Save Place As (.kml). Most GPS units export .gpx.</p></div>`;}
+async function vMap(){if(!window.L)return`<h1 style="margin:8px 0 6px">Club map</h1><div class="card flat small muted">The map needs signal the first time it opens on this phone. Get a bar or Wi-Fi, open it once, and after that it works without signal.</div>`;
+ const p=S.params||{};S.params={};setTimeout(()=>{if(S.view!=="map")return;MAP.show();if(p.guide)GUIDE.start("stands",p.guide);else if(p.stand)MAP.open("stands",p.stand);},0);return`<div style="height:50vh"></div>`;}
+
+const MAPACTS={
+ mapBase:()=>MAP.setBase(MAP.baseKey==="topo"?"sat":"topo"),
+ mapLocate:()=>{MAP.startGPS();if(MAP.me)MAP.m.setView([MAP.me.lat,MAP.me.lon],Math.max(MAP.m.getZoom(),16));else{MAP.locWanted=true;toast(MAP.gpsErr===1?"Location is turned off for this app — allow it in your phone's settings":"Finding you…");}},
+ mapList:()=>{MAP.sel=null;MAP.editing=null;$("#crosshair").classList.add("hidden");MAP.sheet(listSheet);MAP.refresh();},
+ mapMenu:()=>{MAP.sel=null;MAP.editing=null;$("#crosshair").classList.add("hidden");MAP.sheet(menuSheet);},
+ mapAdd:()=>{if(!canEditMap())return;MAP.sel=null;MAP.editing=null;MAP.sheet(addSheet);$("#crosshair").classList.remove("hidden");},
+ mapSheetClose:()=>MAP.closeSheet(),
+ mapGoStand:(t,id)=>{const s=DB.get("stands",id);if(s?.lat!=null)MAP.m.setView([s.lat,s.lon],Math.max(MAP.m.getZoom(),16));MAP.open("stands",id);},
+ mapFit:()=>{MAP.closeSheet();MAP.fit();},
+ mapNb:()=>{MAP.showNeighbors=!MAP.showNeighbors;localStorage.setItem("altc_nb",MAP.showNeighbors?"1":"0");MAP.refresh();},
+ mapSitHere:(t,id)=>{S.stack.push({view:S.view,params:{}});S.view="sit";S.params={};S.fk="sitstart";S.form={stand:id};render();window.scrollTo(0,0);},
+ guideTo:(t,id)=>GUIDE.start(t.dataset.col,id),
+ guideEnd:()=>GUIDE.stop(),
+ guideRecenter:()=>{GUIDE.follow=true;if(MAP.me)MAP.m.panTo([MAP.me.lat,MAP.me.lon]);GUIDE.update();},
+ pinHere:(t,id)=>{const col=t.dataset.col,o=DB.get(col,id);PIN.capture(o?.name||"this pin",fix=>{savePin(col,id,{lat:fix.lat,lon:fix.lon,acc:fix.acc,src:"gps"});MAP.refresh();});},
+ mapEdit:(t,id)=>{const col=t.dataset.col,o=DB.get(col,id);MAP.sel={col,id};MAP.editing={col,id};$("#crosshair").classList.toggle("hidden",o?.lat!=null);MAP.refresh();},
+ mapEditCancel:()=>{MAP.editing=null;$("#crosshair").classList.add("hidden");MAP.refresh();},
+ mapUseCross:()=>{const c=MAP.m.getCenter(),ci=$("#coordIn");if(ci)ci.value=c.lat.toFixed(6)+", "+c.lng.toFixed(6);if(MAP.editing)MAP.editing.ll=[c.lat,c.lng];MAP.refresh();},
+ mapEditSave:()=>{const e=MAP.editing;if(!e)return;const ll=parseCoords($("#coordIn")?.value);if(!ll)return toast("Those coordinates don't look right — try 33.0829, -93.7184");const o=DB.get(e.col,e.id);
+  if(e.col==="places")DB.put("places",{id:e.id,name:$("#pinName").value.trim(),kind:$("#pinKind").value});
+  if(!o||o.lat==null||GEO.dist(o.lat,o.lon,ll[0],ll[1])>0.3)savePin(e.col,e.id,{lat:ll[0],lon:ll[1],src:e.dragged?"map":"typed"});
+  MAP.editing=null;$("#crosshair").classList.add("hidden");toast("Saved — everyone will see it");MAP.refresh();},
+ placeDel:(t,id)=>{if(!confirm("Remove this pin for everyone?"))return;DB.put("places",{id,removed:true});MAP.closeSheet();},
+ addGPS:()=>{const kind=$("#addKind").value,name=$("#addName").value.trim();if(kind==="stand"&&!name)return toast("Give the stand a name first");
+  PIN.capture(name||PLACE_KINDS[kind][1],fix=>{const r=addPin(kind,name,[fix.lat,fix.lon],fix.acc,"gps");if(r){$("#crosshair").classList.add("hidden");MAP.open(r.col,r.id);}});},
+ addCross:()=>{const kind=$("#addKind").value,name=$("#addName").value.trim();if(kind==="stand"&&!name)return toast("Give the stand a name first");const c=MAP.m.getCenter();
+  const r=addPin(kind,name,[c.lat,c.lng],null,"map");if(r){$("#crosshair").classList.add("hidden");toast("Added — drag it or type coordinates to fine-tune");MAP.open(r.col,r.id);}},
+ trackStart:(t,id)=>{if(!canEditMap())return;if(GUIDE.on)GUIDE.stop();TRACK.begin(id||null);MAP.closeSheetOnly();MAP.startGPS();wakeOn();document.body.classList.add("guiding");$("#hud").classList.remove("hidden");TRACK.hud();},
+ trackStop:()=>TRACK.stopRec(),
+ trackDiscard:()=>{TRACK.reset();MAP.closeSheet();},
+ trackSave:()=>{const st=$("#trkStand").value||null,nm=$("#trkName").value.trim(),pts=GEO.simplify(TRACK.pts,2);
+  DB.put("routes",{name:nm||(st?"To "+standName(st):"Trail"),kind:"trail",stand:st,pts:GEO.enc(pts),len:Math.round(GEO.len(pts)),by:ME.name,at:new Date().toISOString()});TRACK.reset();MAP.closeSheet();toast("Route saved — everyone can follow it now",3500);},
+ routeSave:(t,id)=>{DB.put("routes",{id,name:$("#rtName").value.trim(),stand:$("#rtStand").value||null});document.activeElement?.blur();toast("Saved");MAP.refresh();},
+ routeDel:(t,id)=>{if(!confirm("Delete this route for everyone?"))return;DB.put("routes",{id,removed:true});MAP.closeSheet();},
+ parcelToggle:(t,id)=>{const p=DB.get("parcels",id);DB.put("parcels",{id,club:!p.club});},
+ pinHist:(t,id)=>{const col=t.dataset.col;MAP.sheet(()=>histSheet(col,id));},
+ pinRestore:(t,id)=>{const col=t.dataset.col,o=DB.get(col,id),x=o?.pinHistory?.[+t.dataset.i];if(!x||!confirm("Move the pin back to this earlier spot?"))return;savePin(col,id,{lat:x.lat,lon:x.lon,acc:x.acc,src:"restored"});toast("Pin moved back");MAP.open(col,id);},
+ tilesSave:()=>TILES.save(),
+ sitGuide:()=>{const v=$("#stand")?.value,s=DB.get("stands",v);if(!s)return;if(s.lat==null)return toast(`${s.name} isn't pinned on the map yet`);nav("map",{guide:v});},
+ standCoords:(t,id)=>{const s=DB.get("stands",id);const v=prompt(`Coordinates for ${s.name}\n(e.g. 33.0829, -93.7184)`,s.lat!=null?s.lat.toFixed(6)+", "+s.lon.toFixed(6):"");if(v==null)return;const ll=parseCoords(v);if(!ll)return toast("Those coordinates don't look right");savePin("stands",id,{lat:ll[0],lon:ll[1],src:"typed"});toast("Saved");render();},
+ impApply:()=>{IMPORT.capture();IMPORT.club(S.imp);render();},
+ impSave:()=>IMPORT.save(),
+ impCancel:()=>{S.imp=null;render();}
+};
+function addPin(kind,name,ll,acc,src){if(kind==="stand"){const ex=stands().find(s=>s.name.toLowerCase()===name.toLowerCase());const s=ex||DB.put("stands",{name});savePin("stands",s.id,{lat:ll[0],lon:ll[1],acc,src});return{col:"stands",id:s.id};}
+ const p=DB.put("places",{name,kind,by:ME.name,at:new Date().toISOString()});savePin("places",p.id,{lat:ll[0],lon:ll[1],acc,src});return{col:"places",id:p.id};}
+
+/* ============================================================
    EVENTS
    ============================================================ */
 let clockT=null;
@@ -736,7 +1177,10 @@ function bindView(v){clearInterval(clockT);const clk=$("#clock");if(clk){const s
  // select values that innerHTML can't set
  if(S.view==="harvest"&&S.form)gbcBox(S.form);
  const sn=$("#standNotes"),ss=$("#stand");if(sn&&ss)ss.addEventListener("change",()=>{sn.innerHTML=standNotesHtml(ss.value);});
- v.querySelectorAll("input[type=file]").forEach(inp=>inp.addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f||!S.form)return;captureInputs();const form=S.form,view=S.view;toast("Loading photo…",20000);S.photoJob=shrinkPhoto(f).then(d=>{S.photoJob=null;if(!d){toast("Couldn't read that photo — try a different one or a screenshot of it",5000);return;}form.photo=d;if(view==="sit"&&form.id)DB.put("sits",{id:form.id,photo:d});toast("Photo added");if(S.form===form){captureInputs();render();}});}));
+ const impF=$("#impFile");if(impF)impF.addEventListener("change",e=>IMPORT.read(e.target.files&&e.target.files[0]));
+  if(S.view==="mapImport")$$("select[id^=is-act-]").forEach(sel=>sel.addEventListener("change",()=>{const n=$("#is-name-"+sel.dataset.row);if(n)n.classList.toggle("invis",sel.value!=="new");}));
+  if(S.view==="mapImport")$$("input[id^=ipc-]").forEach(c=>c.addEventListener("change",()=>{const t=$$("input[id^=ipc-]").filter(x=>x.checked).reduce((s,x)=>s+(+x.dataset.ac||0),0);const el=$("#impAcres");if(el)el.textContent=Math.round(t).toLocaleString();}));
+  v.querySelectorAll("input[type=file]:not(#impFile)").forEach(inp=>inp.addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];e.target.value="";if(!f||!S.form)return;captureInputs();const form=S.form,view=S.view;toast("Loading photo…",20000);S.photoJob=shrinkPhoto(f).then(d=>{S.photoJob=null;if(!d){toast("Couldn't read that photo — try a different one or a screenshot of it",5000);return;}form.photo=d;if(view==="sit"&&form.id)DB.put("sits",{id:form.id,photo:d});toast("Photo added");if(S.form===form){captureInputs();render();}});}));
  v.querySelectorAll("#points,#spread,#beam,#circ").forEach(i=>i.addEventListener("input",()=>{readHarvestForm();gbcBox(S.form);}));
  const mine=$("#mineOnly");if(mine)mine.addEventListener("change",()=>{S.params={...S.params,mine:mine.checked};render();});
  $$("select[data-flt]").forEach(el=>el.addEventListener("change",()=>{const flt={...(S.params.flt||{})};flt[el.dataset.flt]=el.value;S.params={...S.params,flt};render();}));}
@@ -809,9 +1253,9 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-act]
   addStandAdmin:()=>{const n=$("#newStand").value.trim();if(!n)return;DB.put("stands",{name:n});render();},
   renameStand:()=>{const st=DB.get("stands",id);const n=prompt("Stand name",st.name);if(!n?.trim()||n.trim()===st.name)return;DB.put("stands",{id,name:n.trim()});toast("Renamed");render();},
   rmStand:()=>{const s=DB.get("stands",id);if(!confirm(`Remove ${s.name}? Past sits keep the name.`))return;DB.put("stands",{id,removed:true});render();},
-  pinStand:()=>{if(!navigator.geolocation)return toast("No GPS on this device");toast("Getting location…");navigator.geolocation.getCurrentPosition(p=>{DB.put("stands",{id,lat:p.coords.latitude,lon:p.coords.longitude});toast("Pinned");render();},()=>toast("Couldn't get a fix"),{enableHighAccuracy:true,timeout:15000});},
+  pinStand:()=>{const s=DB.get("stands",id);PIN.capture(s?.name||"stand",fix=>{savePin("stands",id,{lat:fix.lat,lon:fix.lon,acc:fix.acc,src:"gps"});render();});},
  };
- if(acts[a])await acts[a]();});
+ if(acts[a])await acts[a]();else if(MAPACTS[a])await MAPACTS[a](t,id);});
 function postHeadsUp(stand){const t=$("#headsup")?.value.trim();if(t)DB.put("notes",{stand,text:t,by:ME.name,at:new Date().toISOString()});}
 function bump(k,d){const s=S.form;s.counts=s.counts||{};s.counts[k]=Math.max(0,(s.counts[k]||0)+d);const tile=$(`.tile[data-k="${k}"]`);if(tile){tile.querySelector(".n").textContent=s.counts[k];tile.classList.toggle("has",s.counts[k]>0);}
  if(s.id&&s.status==="active"){clearTimeout(bump._t);bump._t=setTimeout(()=>DB.put("sits",{id:s.id,counts:s.counts}),1500);}
