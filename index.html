@@ -352,6 +352,86 @@ function pressureTrend(w,iso){if(!w?.hourly)return"";const a=wxAt(w,iso),b=wxAt(
 const wxIcon=c=>c==null?"":c<=1?"☀️":c<=3?"⛅":c<=48?"🌫️":c<=67?"🌧️":c<=77?"🌨️":c<=82?"🌦️":"⛈️";
 
 /* ============================================================
+   RUT + HUNT RATING — rut timing is set by day length (photoperiod),
+   so it lands on about the same dates every year. Default peak is the
+   AGFC/U of A south Arkansas Gulf Coastal Plain average (Dec 5).
+   Admin can move it; the club's own rut-sign logs suggest a better date.
+   ============================================================ */
+const RUT_SIGNS=[["scrape","Fresh scrape"],["rub","Fresh rub"],["chasing","Chasing"],["cruising","Buck cruising"],["grunt","Grunting"]];
+const RUT_PHASES=[
+ {k:"early",from:-999,to:-36,name:"Early season",plain:"Deer on fall feeding patterns",tip:"Hunt food sources and travel to them. Bucks are mostly still in bachelor groups.",w:1.5},
+ {k:"pre",from:-35,to:-22,name:"Pre-rut",plain:"Bucks getting restless",tip:"Rubs and scrapes show up. Bucks start moving more, mostly near dark.",w:2.5},
+ {k:"seek",from:-21,to:-11,name:"Seeking",plain:"Bucks on the prowl",tip:"Bucks cover a lot of ground looking for does. Good time for longer sits.",w:3.5},
+ {k:"chase",from:-10,to:-1,name:"Chasing",plain:"Bucks chasing does",tip:"Usually the best hunting of the year. Big bucks get careless — sit all day if you can.",w:4.5},
+ {k:"peak",from:0,to:7,name:"Peak breeding",plain:"Bucks locked down",tip:"Bucks stay with one doe a day or two, so sightings can drop. Hunt where does are.",w:3.5},
+ {k:"post",from:8,to:21,name:"Post-rut",plain:"Bucks recovering",tip:"Worn-out bucks head back to food. Cold evenings near feed are best.",w:2.5},
+ {k:"second",from:22,to:35,name:"Second rut",plain:"Late does coming in",tip:"Does that weren't bred cycle again — a short burst of chasing.",w:3},
+ {k:"late",from:36,to:999,name:"Late season",plain:"Deer on winter food",tip:"Hunt food on the coldest afternoons.",w:1.5}];
+const RUT_DEFAULT="12-05";
+function rutPeakFor(dateStr){const md=CFG().rutPeak||RUT_DEFAULT;const d=new Date(dateStr+"T12:00");let y=d.getFullYear();
+ // the peak belonging to a date is the one within roughly ±6 months
+ let p=new Date(y+"-"+md+"T12:00");if(d-p>182*864e5)p=new Date((y+1)+"-"+md+"T12:00");else if(p-d>182*864e5)p=new Date((y-1)+"-"+md+"T12:00");return p;}
+function rutPhase(dateStr){dateStr=dateStr||localDateStr();const p=rutPeakFor(dateStr);const dd=Math.round((new Date(dateStr+"T12:00")-p)/864e5);
+ const ph=RUT_PHASES.find(x=>dd>=x.from&&dd<=x.to);return{...ph,days:dd,peak:localDateStr(p)};}
+function rutLine(r){if(r.days<0)return`${-r.days} day${r.days===-1?"":"s"} to peak breeding (${fmtDate(r.peak)})`;if(r.days===0)return"Peak breeding is today, on average";return`${r.days} day${r.days===1?"":"s"} past peak (${fmtDate(r.peak)})`;}
+/* the club's own rut signal: chasing/cruising logs → estimated peak */
+function clubRutEstimate(){const sits=DB.col("sits").filter(s=>s.status==="done"&&(s.rut||[]).some(k=>k==="chasing"||k==="cruising"));if(sits.length<6)return null;
+ // days relative to each season's current peak setting, so multiple seasons line up
+ const rel=sits.map(s=>Math.round((new Date(s.date+"T12:00")-rutPeakFor(s.date))/864e5)).sort((a,b)=>a-b);const med=rel[Math.floor(rel.length/2)];
+ const shift=med+6; // chasing runs ~a week ahead of breeding
+ const md=CFG().rutPeak||RUT_DEFAULT;const base=new Date("2026-"+md+"T12:00");const est=new Date(+base+shift*864e5);
+ return{n:sits.length,shift,md:pad(est.getMonth()+1)+"-"+pad(est.getDate()),label:est.toLocaleDateString("en-US",{month:"short",day:"numeric"})};}
+
+/* weather series helpers for the rating */
+function wxIdx(w,d){if(!w?.hourly)return-1;const key=localDateStr(d)+"T"+pad(d.getHours())+":00";return w.hourly.time.indexOf(key);}
+function wxWin(w,dayStr,which){const d=w?.daily;if(!d)return null;const di=d.time.indexOf(dayStr);if(di<0)return null;
+ const sr=new Date(d.sunrise[di]),ss=new Date(d.sunset[di]);const mid=which==="AM"?new Date(+sr+90*6e4):new Date(+ss-90*6e4);
+ const i=wxIdx(w,mid);if(i<0)return null;const H=w.hourly;const at=k=>j=>j>=0&&j<H.time.length?H[k][j]:null;
+ const T=at("temperature_2m"),P=at("surface_pressure"),R=at("precipitation_probability");
+ return{when:mid,sunrise:sr,sunset:ss,temp:Math.round(H.temperature_2m[i]),temp24:T(i-24),press:P(i),press6:P(i-6),wind:Math.round(H.wind_speed_10m[i]),windDir:compass(H.wind_direction_10m[i]),rain:H.precipitation_probability[i],rainBefore:Math.max(R(i-3)??0,R(i-5)??0,R(i-7)??0)};}
+/* 1–5 stars. Rut phase sets the base; weather moves it. Moon is deliberately left out. */
+function huntRating(w,dayStr,which){const x=wxWin(w,dayStr,which);if(!x)return null;const r=rutPhase(dayStr);let sc=r.w;const why=[r.plain];
+ if(x.temp24!=null){const drop=x.temp24-x.temp;if(drop>=10){sc+=1;why.push(`${Math.round(drop)}° colder than the day before`);}else if(drop>=5){sc+=0.5;why.push(`${Math.round(drop)}° cooler`);}else if(drop<=-8){sc-=0.5;why.push("warming up");}}
+ if(x.temp>=75){sc-=0.5;why.push("hot");}
+ if(x.press!=null&&x.press6!=null){const dp=(x.press-x.press6)*0.02953;if(dp>0.04){sc+=0.5;why.push("barometer rising");}else if(dp<-0.06){why.push("barometer falling");}}
+ if(x.wind>15){sc-=1;why.push(`windy (${x.wind} mph)`);}else if(x.wind>10){sc-=0.5;why.push(`breezy (${x.wind} mph)`);}else why.push(`light ${x.windDir} wind`);
+ if(x.rain>=60){sc-=0.5;why.push("rain likely");}else if(x.rainBefore>=50&&x.rain<30){sc+=0.5;why.push("rain clearing out");}
+ sc=Math.max(1,Math.min(5,Math.round(sc*2)/2));return{...x,score:sc,why,phase:r};}
+const stars=n=>{const f=Math.floor(n),h=n-f>=0.5;return"★".repeat(f)+(h?"½":"")+"☆".repeat(5-f-(h?1:0));};
+/* which stands suit a wind: admin sets each stand's good winds once */
+function standsForWind(dir){const all=stands().filter(s=>(s.winds||[]).length);if(!all.length)return null;
+ const last={};for(const s of DB.col("sits")){if(s.status!=="done")continue;if(!last[s.stand]||s.date>last[s.stand])last[s.stand]=s.date;}
+ const rate=Object.fromEntries(standStats(seasonSits()).map(x=>[x.key,x.deerHr]));
+ return all.filter(s=>s.winds.includes(dir)).map(s=>{const rest=last[s.id]?Math.floor((new Date()-new Date(last[s.id]+"T12:00"))/864e5):null;return{...s,rest,rate:rate[s.id]||0};})
+  .sort((a,b)=>((b.rest==null||b.rest>=3)-(a.rest==null||a.rest>=3))||b.rate-a.rate).slice(0,3);}
+/* one pattern from the club's own sits, only when there's enough to trust */
+function clubPattern(){const sits=seasonSits().filter(s=>s.hours>0);if(sits.length<15)return null;const R=ratios(sits);if(!R.deer10)return null;const base=R.deer10/10;
+ const cuts=[["temp",s=>tempBand(s.wx?.temp),k=>k==="Under 40°"?"below 40°":"in the "+k],["trend",s=>s.wx?.trend||null,k=>"with a "+k+" barometer"],["tod",s=>s.start?ampm(s.start):null,k=>k==="AM"?"in the mornings":"in the evenings"],["wind",s=>s.wx?.windDir||null,k=>"on a "+k+" wind"]];
+ let best=null;for(const[,fn,lab]of cuts)for(const g of groupBy(sits,fn)){if(g.sits<5||!g.hours)continue;const ratio=g.deerHr/base;if(ratio>=1.3&&(!best||ratio>best.ratio))best={ratio,text:`Deer sightings run ${ratio>=1.95?Math.round(ratio)+"x":"+"+Math.round((ratio-1)*100)+"%"} ${lab(g.key)} on this property (${g.sits} sits).`};}
+ return best?.text||null;}
+/* conditions for a harvest: the hunter's sit that day, else today's forecast */
+function harvestWx(h){const s=DB.col("sits").filter(x=>x.status==="done"&&x.hunter===h.hunter&&x.date===h.date).sort((a,b)=>(a.stand===h.stand?-1:0)-(b.stand===h.stand?-1:0))[0];
+ if(s?.wx?.temp!=null)return{...s.wx,ampm:s.start?ampm(s.start):"",fromSit:s.id};
+ if(h.date===localDateStr()){const now=new Date();const w=wxAt(WX,now.toISOString());if(w){const m=moon(now);return{...w,trend:pressureTrend(WX,now.toISOString()),moon:m.name,moonGrp:m.grp,ampm:ampm(now.toISOString())};}}
+ return null;}
+function rutCard(){const r=rutPhase();
+ const days=WX?.daily?[0,1,2].map(i=>WX.daily.time[WX.daily.time.indexOf(localDateStr())+i]).filter(Boolean):[];
+ const now=new Date();const slots=[];for(const d of days)for(const w of["AM","PM"]){const R=huntRating(WX,d,w);if(!R)continue;if(d===localDateStr()&&((w==="AM"&&now>R.sunrise.getTime()+3*36e5)||(w==="PM"&&now>R.sunset)))continue;slots.push({d,w,R});}
+ const best=slots.slice(0,4);const top=best.slice().sort((a,b)=>b.R.score-a.R.score)[0];
+ const dayLbl=d=>d===localDateStr()?"Today":new Date(d+"T12:00").toLocaleDateString("en-US",{weekday:"short"});
+ const sf=top?standsForWind(top.R.windDir):null;const pat=clubPattern();
+ return`<div class="sec-h"><h2>Best times to hunt</h2></div>
+ <div class="card">
+  <div class="row between"><div><div class="small muted">Rut</div><div style="font-size:19px;font-weight:700">${r.plain}</div><div class="tiny muted">${r.name} · ${rutLine(r)}</div></div></div>
+  <div class="small" style="margin-top:8px">${r.tip}</div>
+  ${best.length?`<hr class="line">${best.map(({d,w,R})=>`<div class="row between" style="margin-top:6px;align-items:flex-start"><div><b>${dayLbl(d)} ${w==="AM"?"morning":"evening"}</b><div class="tiny muted">${R.why.slice(1).join(" · ")}</div></div><span style="color:var(--orange);white-space:nowrap;font-size:17px" aria-label="${R.score} of 5">${stars(R.score)}</span></div>`).join("")}`
+   :`<div class="tiny faint" style="margin-top:8px">Ratings show once the forecast loads.</div>`}
+  ${sf&&sf.length?`<div class="banner green small" style="margin-top:12px"><b>${top.R.windDir} wind ${dayLbl(top.d).toLowerCase()} ${top.w==="AM"?"morning":"evening"} favors:</b> ${sf.map(s=>esc(s.name)+(s.rest!=null&&s.rest<3?" (hunted "+(s.rest===0?"today":s.rest+"d ago")+")":"")).join(", ")}</div>`:(isAdmin()&&top?`<div class="tiny faint" style="margin-top:10px">Admin: set each stand's good winds (More › Stands › Wind) and this will suggest stands.</div>`:"")}
+  ${pat?`<div class="tiny" style="margin-top:10px;color:var(--bone)">📈 ${pat}</div>`:""}
+  <details style="margin-top:10px"><summary class="small">What do the rut stages mean?</summary><div class="body small" style="line-height:1.5">${RUT_PHASES.filter(p=>p.k!=="early"&&p.k!=="late").map(p=>`<div style="margin-top:6px"><b>${p.plain}</b> <span class="muted">(${p.name})</span> — ${p.tip}</div>`).join("")}<div class="tiny faint" style="margin-top:8px">Stars: the rut stage sets the starting point, then a cold front, rising barometer, light wind or rain clearing push it up; heat, wind and rain pull it down. Moon phase isn't counted — the research doesn't back it.</div></div></details>
+ </div>`;}
+
+/* ============================================================
    DATA LAYER — same interface for "this phone only" and Firebase
    ============================================================ */
 function clean(o){if(Array.isArray(o))return o.map(clean);if(o&&typeof o==="object"){const r={};for(const k in o){if(o[k]!==undefined)r[k]=clean(o[k]);}return r;}return o;}
@@ -477,6 +557,7 @@ async function vHome(){WX=await fetchWeather();const now=new Date(),cur=wxAt(WX,
  ${d&&today>=0?`<div class="days">${[1,2,3].map(i=>{const j=today+i;if(j>=d.time.length)return"";return`<div class="day"><b>${new Date(d.time[j]+"T12:00").toLocaleDateString("en-US",{weekday:"short"})} ${wxIcon(d.weather_code[j])}</b><span class="hl num">${Math.round(d.temperature_2m_max[j])}°</span> <span class="muted num">${Math.round(d.temperature_2m_min[j])}°</span><div class="muted">${compass(d.wind_speed_10m_max[j]?d.wind_direction_10m_dominant[j]:0)} ${Math.round(d.wind_speed_10m_max[j])} mph · ${d.precipitation_probability_max[j]}%</div></div>`;}).join("")}</div>`:""}
  <div style="margin-top:14px">${mine?`<button class="btn primary big" data-act="nav" data-view="sit">In the stand at ${esc(standName(mine.stand))} · ${sitClock(mine)}</button>`:`<button class="btn primary big" data-act="nav" data-view="sit">Start a sit</button>`}</div>
  <div class="btnrow" style="margin-top:10px"><button class="btn ghost" data-act="nav" data-view="text">💬 Text the group</button><button class="btn ghost" data-act="nav" data-view="note">Post a heads-up</button></div>
+ ${rutCard()}
  ${headsUpBlock()}
  ${active.filter(s=>s.hunter!==ME.name).length?`<div class="card flat" style="margin-top:10px"><div class="small muted">In the stand now</div>${active.filter(s=>s.hunter!==ME.name).map(s=>{const m=DB.col("members").find(x=>x.name===s.hunter&&digits(x.phone).length>=10);return`<div class="row between small" style="margin-top:4px"><span><b>${esc(s.hunter)}</b> · ${esc(standName(s.stand))} · since ${fmtTime(s.start)}</span>${m?`<span class="row" style="gap:6px"><button class="btn sm ghost" data-act="textOne" data-id="${m.id}">Text</button><button class="btn sm ghost" data-act="callOne" data-id="${m.id}">Call</button></span>`:""}</div>`;}).join("")}</div>`:""}
 
@@ -558,6 +639,7 @@ async function vSit(p){WX=await fetchWeather();let sit=p.id?DB.get("sits",p.id):
  <div class="tally">${DEER_KEYS.map(([k,l])=>tile(k,l,k==="hogs"?"hog":"")).join("")}</div>
  <details style="margin-top:12px"><summary>Other wildlife ${OTHER_KEYS.some(([k])=>c[k])?`<span class="pill" style="margin-left:8px">${OTHER_KEYS.reduce((t,[k])=>t+(c[k]||0),0)}</span>`:""}</summary><div class="body"><div class="tally">${OTHER_KEYS.map(([k,l])=>tile(k,l)).join("")}</div></div></details>
  ${bucks.length?`<div class="sec-h"><h2>Saw a known buck?</h2></div><div class="chips">${bucks.map(b=>`<button class="chip ${b.status}${(sit.buckTags||[]).includes(b.id)?" on":""}" data-act="tagBuck" data-id="${b.id}">${esc(b.name)}</button>`).join("")}</div>`:""}
+ <div class="sec-h"><h2>Rut sign?</h2><span class="tiny muted">Optional · tap any you saw</span></div><div class="chips">${RUT_SIGNS.map(([k,l])=>`<button class="chip${(sit.rut||[]).includes(k)?" on":""}" data-act="tagRut" data-k="${k}">${l}</button>`).join("")}</div>
  <label class="field" style="margin-top:16px"><span>Comments</span><textarea id="notes" placeholder="Rut sign, direction they came from, shots heard, anything worth remembering…">${esc(sit.notes||"")}</textarea></label>
  ${sit.id&&sit.status==="done"?"":`<label class="field"><span>Heads-up for the next hunter (optional)</span><input type="text" id="headsup" value="${esc(sit.headsup||"")}" placeholder="Feeder empty · wasps · lots of does…"><div class="hint">Posts to everyone's home screen for this stand.</div></label>`}
  <label class="btn ghost wide" style="margin-top:14px">📷 Add a photo<input type="file" id="photo" accept="image/*" capture="environment" hidden></label>
@@ -690,7 +772,8 @@ async function vTrends(){const all=seasonSits();let sits=all;const f=S.params.f|
  const conditionCuts=`<div class="sec-h"><h2>By temperature at start</h2></div><div class="card">${bars(temp)}</div>
  <div class="sec-h"><h2>By moon</h2></div><div class="card">${bars(moonG)}</div>
  <div class="sec-h"><h2>By barometer</h2></div><div class="card">${bars(pr)}</div>`;
- if(!isAdmin())return memberPart+conditionCuts;
+ const rutPart=rutTrends();
+ if(!isAdmin())return memberPart+conditionCuts+rutPart;
  const hist=HISTORY;const cur={season:CFG().season+" (so far)",bucks:H.bucks,does:H.does,hours:R.hours,deer10:R.deer10,doeBuck:R.doeBuck,fawnDoe:R.fawnDoe,lact15:H.lact15.pct,lact15n:H.lact15.n,lact25:H.lact25.pct,lact25n:H.lact25.n,does35:H.does35,bucks35:H.bucks35,gbc:H.gbc};
  const v=x=>x==null||Number.isNaN(x)?"—":x;
  const cell=(val,ok)=>`<td class="n">${v(val)}${val!=null&&ok!=null?` <span class="tiny" style="color:${ok?"var(--moss)":"var(--red)"}">${ok?"●":"●"}</span>`:""}</td>`;
@@ -701,6 +784,7 @@ async function vTrends(){const all=seasonSits();let sits=all;const f=S.params.f|
  <div class="tiny faint" style="margin-top:8px">* 2024-25 read off the 2026 report charts — estimated. Green dot = on target.</div></div>
  <div class="sec-h"><h2>Harvest age structure</h2></div><div class="card" style="padding:6px 10px"><table class="tbl"><tr><th>Age</th><th class="n">Bucks</th><th class="n">Does</th></tr>${H.byAge.filter(a=>a.bucks||a.does).map(a=>`<tr><td>${a.age}</td><td class="n">${a.bucks}</td><td class="n">${a.does}</td></tr>`).join("")||`<tr><td colspan=3 class="muted">No deer logged yet.</td></tr>`}</table><div class="tiny faint" style="margin-top:6px">Goal: buck harvest peaks at 3.5; 35–45% of does 3.5+.</div></div>
  ${conditionCuts}
+ ${rutPart}
  <div class="sec-h"><h2>Week of season</h2></div><div class="card">${bars(weeks)}</div>
  <div class="sec-h"><h2>Hunter hours</h2></div><div class="card" style="padding:6px 10px"><table class="tbl"><tr><th>Hunter</th><th class="n">Sits</th><th class="n">Hrs</th><th class="n">Deer/hr</th></tr>${hunters.map(x=>`<tr><td>${esc(x.key)}</td><td class="n">${x.sits}</td><td class="n">${r1(x.hours)}</td><td class="n">${x.deerHr}</td></tr>`).join("")}</table></div>`;}
 
@@ -764,8 +848,34 @@ async function vSettings(){const c=CFG();return`${backBtn()}<h1 style="margin:8p
 async function vMembers(){return`${backBtn()}<h1 style="margin:8px 0 12px">Members</h1><div class="card"><div class="row"><input type="text" id="newMember" placeholder="Name (first name is fine)" class="grow"><button class="btn sm primary" data-act="addMember">Add</button></div></div>
  <div class="card list" style="margin-top:12px">${members().map(m=>`<div class="item"><div class="grow"><div class="t">${esc(m.name)}</div><div class="s">${m.role}</div></div><button class="btn sm ghost" data-act="editPhone" data-id="${m.id}">${digits(m.phone).length>=10?"📱":"No #"}</button><button class="btn sm ghost" data-act="renameMember" data-id="${m.id}">Edit</button><button class="btn sm ghost" data-act="toggleRole" data-id="${m.id}">${m.role==="admin"?"Member":"Admin"}</button><button class="btn sm danger" data-act="rmMember" data-id="${m.id}">✕</button></div>`).join("")}</div><p class="tiny faint" style="margin-top:10px">Edit fixes a misspelling everywhere — past sits and harvests follow the new name. Tap 📱 / No # to set a cell number.</p>
  ${guests().length?`<div class="sec-h"><h2>Guests who've signed in</h2></div><div class="card list">${guests().map(g=>`<div class="item"><div class="grow"><div class="t">${esc(g.name)}</div><div class="s">${g.phone?esc(g.phone):"no number"}${g.lastSeen?" · last "+fmtDate(g.lastSeen):""}</div></div>${digits(g.phone).length>=10?`<button class="btn sm ghost" data-act="textOne" data-id="${g.id}">Text</button>`:""}<button class="btn sm danger" data-act="rmMember" data-id="${g.id}">✕</button></div>`).join("")}</div>`:""}`;}
+function rutTrends(){const all=DB.col("sits").filter(s=>s.status==="done");const allH=DB.col("harvests").filter(h=>h.species==="deer");
+ const order=RUT_PHASES.map(p=>p.k);const lab=Object.fromEntries(RUT_PHASES.map(p=>[p.k,p.plain]));
+ const ss=seasonSits();const byPh=groupBy(ss,s=>rutPhase(s.date).k).map(x=>({...x,label:lab[x.key],bucksHr:x.hours?r2(x.bucks/x.hours):0})).sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));
+ // rut-sign curve by calendar week, all seasons stacked onto one Oct–Jan calendar
+ const wk=d=>{const x=new Date(d+"T12:00");const y=x.getMonth()>=6?2026:2027;const z=new Date(y+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())+"T12:00");const st=new Date("2026-10-01T12:00");const n=Math.floor((z-st)/(7*864e5));return n<0||n>17?null:n;};
+ const cur={};for(const s of all){const n=wk(s.date);if(n==null)continue;(cur[n]??={sits:0,sign:0,bucks:0});cur[n].sits++;if((s.rut||[]).length)cur[n].sign++;}
+ for(const h of allH.filter(h=>h.sex==="M")){const n=wk(h.date);if(n==null)continue;(cur[n]??={sits:0,sign:0,bucks:0}).bucks++;}
+ const weeks=Object.keys(cur).map(Number).sort((a,b)=>a-b);const wlab=n=>new Date(+new Date("2026-10-01T12:00")+n*7*864e5).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+ const mx=Math.max(1,...weeks.map(n=>cur[n].sits?cur[n].sign/cur[n].sits:0));
+ const est=clubRutEstimate();const peakMd=CFG().rutPeak||RUT_DEFAULT;
+ // harvest conditions
+ const hw=allH.filter(h=>h.wx);const cntBy=(f,ord)=>{const m={};for(const h of hw){const k=f(h);if(k)m[k]=(m[k]||0)+1;}return Object.entries(m).map(([key,n])=>({key,label:key,n})).sort((a,b)=>ord?ord.indexOf(a.key)-ord.indexOf(b.key):b.n-a.n);};
+ const hPh=(()=>{const m={};for(const h of allH){const k=rutPhase(h.date).k;m[k]=(m[k]||0)+1;}return Object.entries(m).map(([key,n])=>({key,label:lab[key],n})).sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));})();
+ const hT=cntBy(h=>tempBand(h.wx.temp),["Under 40°","40s","50s","60s","70°+"]),hB=cntBy(h=>h.wx.trend||null),hA=cntBy(h=>h.wx.ampm||null);
+ const nb=rows=>rows.length?bars(rows,"n"):`<p class="muted small">No harvests with conditions yet.</p>`;
+ return`<div class="sec-h" style="margin-top:24px"><h2>Rut</h2></div>
+ <div class="card"><div class="small">Peak breeding is set to <b>${fmtDate("2026-"+peakMd)}</b>${peakMd===RUT_DEFAULT?" (south Arkansas average from the AGFC / U of A fetal study)":" (club setting)"}.${isAdmin()?` <button class="act" data-act="rutPeak" style="color:var(--bone)">Change</button>`:""}</div>
+  ${est?`<div class="banner green small" style="margin-top:10px">Your club's chasing and cruising logs (${est.n} sits) point to a peak around <b>${est.label}</b>.${isAdmin()&&est.md!==peakMd?` <button class="act" data-act="rutPeak" data-v="${est.md}" style="color:inherit;text-decoration:underline">Use ${est.label}</button>`:""}</div>`:`<div class="tiny faint" style="margin-top:8px">Tap the Rut sign buttons when you log a sit. After about 6 sits with chasing or cruising bucks, the app estimates your property's own peak.</div>`}</div>
+ <div class="sec-h"><h2>Bucks seen per hour by rut stage</h2></div><div class="card">${bars(byPh,"bucksHr")}</div>
+ <div class="sec-h"><h2>Rut sign by week</h2></div><div class="card">${weeks.length?weeks.map(n=>`<div class="brow"><span class="l">${wlab(n)}</span><div class="bar"><i style="width:${Math.round((cur[n].sits?cur[n].sign/cur[n].sits:0)/mx*100)}%"></i></div><span class="v">${cur[n].sign}/${cur[n].sits}${cur[n].bucks?" · "+cur[n].bucks+"🦌":""}</span></div>`).join("")+`<div class="tiny muted" style="margin-top:6px">Sits with rut sign / sits that week, all seasons combined. 🦌 = bucks harvested that week.</div>`:`<p class="muted small">Fills in Oct–Jan as sits are logged.</p>`}</div>
+ <div class="sec-h"><h2>What produced harvests</h2></div>
+ <div class="card"><div class="small muted">By rut stage (deer, all seasons)</div>${hPh.length?bars(hPh,"n"):`<p class="muted small">No harvests yet.</p>`}
+  <hr class="line"><div class="small muted">By temperature</div>${nb(hT)}
+  <hr class="line"><div class="small muted">By barometer</div>${nb(hB)}
+  <hr class="line"><div class="small muted">Morning vs evening</div>${nb(hA)}
+  <div class="tiny faint" style="margin-top:8px">Conditions come from the hunter's sit that day — nothing extra to fill in.</div></div>`;}
 async function vStandsAdmin(){return`${backBtn()}<h1 style="margin:8px 0 12px">Stands</h1><div class="card"><div class="row"><input type="text" id="newStand" placeholder="Stand name" class="grow"><button class="btn sm primary" data-act="addStandAdmin">Add</button></div></div>
- <div class="card list" style="margin-top:12px">${stands().map(s=>`<div class="item"><div class="grow"><div class="t">${esc(s.name)}</div><div class="s">${s.lat!=null?`${s.lat.toFixed(5)}, ${s.lon.toFixed(5)} · ${pinLine(s)}`:"No GPS pin yet"}</div></div><button class="btn sm ghost" data-act="renameStand" data-id="${s.id}">Edit</button><button class="btn sm ghost" data-act="standCoords" data-id="${s.id}">Coords</button><button class="btn sm ghost" data-act="pinStand" data-id="${s.id}">${s.lat!=null?"Re-pin":"Pin"}</button><button class="btn sm danger" data-act="rmStand" data-id="${s.id}">✕</button></div>`).join("")}</div><p class="tiny faint" style="margin-top:10px">Edit renames it everywhere, past sits included. Removing keeps the name on old sits and heads-ups. Pin takes several GPS readings where you're standing and saves the stand there for everyone. Coords lets you type them in. The Map tab shows every pin.</p>`;}
+ <div class="card list" style="margin-top:12px">${stands().map(s=>`<div class="item" style="flex-wrap:wrap;row-gap:8px"><div class="grow" style="flex-basis:100%"><div class="t">${esc(s.name)}</div><div class="s">${s.lat!=null?`${s.lat.toFixed(5)}, ${s.lon.toFixed(5)} · ${pinLine(s)}`:"No GPS pin yet"} · ${(s.winds||[]).length?"Good winds: "+s.winds.join(", "):"Good winds not set"}</div></div><button class="btn sm ghost" data-act="standWinds" data-id="${s.id}">Wind</button><button class="btn sm ghost" data-act="renameStand" data-id="${s.id}">Edit</button><button class="btn sm ghost" data-act="standCoords" data-id="${s.id}">Coords</button><button class="btn sm ghost" data-act="pinStand" data-id="${s.id}">${s.lat!=null?"Re-pin":"Pin"}</button><button class="btn sm danger" data-act="rmStand" data-id="${s.id}">✕</button></div>`).join("")}</div><p class="tiny faint" style="margin-top:10px">Wind sets which wind directions keep your scent off the deer at that stand — the home screen uses it to suggest stands. Edit renames it everywhere, past sits included. Removing keeps the name on old sits and heads-ups. Pin takes several GPS readings where you're standing and saves the stand there for everyone. Coords lets you type them in. The Map tab shows every pin.</p>`;}
 
 
 async function vHandbook(){const c=CFG();const h=(t,b)=>`<details><summary>${t}</summary><div class="body small" style="line-height:1.55">${b}</div></details>`;
@@ -1228,7 +1338,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-act]
  if(t.dataset.tab){tab(t.dataset.tab);return;}
  if(t.dataset.set){captureInputs();S.form[t.dataset.set]=t.dataset.v;render();return;}
  if(S.photoJob&&["saveSit","saveHarvest","saveBuck","saveMaint","endSit"].includes(t.dataset.act)){captureInputs();toast("Finishing the photo…",20000);await S.photoJob;if(!S.form)return;render();await new Promise(r=>setTimeout(r,50));}
- if(["addStand","tagBuck","rmPhoto","saveSit","saveHarvest","saveBuck","saveMaint","endSit"].includes(t.dataset.act))captureInputs();
+ if(["addStand","tagBuck","tagRut","rmPhoto","saveSit","saveHarvest","saveBuck","saveMaint","endSit"].includes(t.dataset.act))captureInputs();
  const a=t.dataset.act,id=t.dataset.id;
  const acts={
   back,nav:()=>nav(t.dataset.view,{id,manual:t.dataset.manual}),
@@ -1240,15 +1350,16 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-act]
    const sit=DB.put("sits",{hunter:ME.name,stand,date:localDateStr(now),start:now.toISOString(),status:"active",counts:{},buckTags:[],notes:"",wx:{...wx,trend:pressureTrend(WX,now.toISOString()),moon:m.name,moonGrp:m.grp,moonIllum:m.illum}});
    S.form=sit;toast("Clock started. Good luck.");render();},
   inc:()=>bump(t.dataset.k,1),dec:()=>bump(t.dataset.k,-1),
+  tagRut:()=>{const s=S.form;const k=t.dataset.k;s.rut=s.rut||[];const i=s.rut.indexOf(k);if(i>=0)s.rut.splice(i,1);else s.rut.push(k);if(s.id&&s.status==='active')DB.put('sits',{id:s.id,rut:s.rut});render();},
   tagBuck:()=>{const s=S.form;s.buckTags=s.buckTags||[];const i=s.buckTags.indexOf(id);if(i>=0)s.buckTags.splice(i,1);else s.buckTags.push(id);if(s.id&&s.status==="active")DB.put("sits",{id:s.id,buckTags:s.buckTags});render();},
   rmPhoto:()=>{S.form.photo=null;if(S.view==="sit"&&S.form.id)DB.put("sits",{id:S.form.id,photo:null});render();},
   endSit:()=>{const s=S.form;const end=new Date();const hours=r2((end-new Date(s.start))/36e5);if(hours<0.1&&!confirm("That's under 10 minutes. Save anyway?"))return;
-   DB.put("sits",{id:s.id,end:end.toISOString(),hours,status:"done",stand:$("#stand").value,notes:$("#notes").value.trim(),buckTags:s.buckTags||[],counts:s.counts||{},photo:s.photo||null});postHeadsUp($("#stand").value);S.form=null;toast(`Saved · ${hours} hrs`);isMember()?tab("home"):render();},
+   DB.put("sits",{id:s.id,end:end.toISOString(),hours,status:"done",stand:$("#stand").value,notes:$("#notes").value.trim(),buckTags:s.buckTags||[],rut:s.rut||[],counts:s.counts||{},photo:s.photo||null});postHeadsUp($("#stand").value);S.form=null;toast(`Saved · ${hours} hrs`);isMember()?tab("home"):render();},
   saveSit:()=>{const s=S.form;const st=new Date($("#start").value),en=new Date($("#end").value);if(!(st<en))return toast("End has to be after start");const hours=r2((en-st)/36e5);const wx=s.wx?.temp!=null?s.wx:(()=>{const w=wxAt(WX,st.toISOString())||{};const m=moon(st);return{...w,trend:pressureTrend(WX,st.toISOString()),moon:m.name,moonGrp:m.grp,moonIllum:m.illum};})();
-   DB.put("sits",{id:s.id||undefined,hunter:$("#hunter")?.value||s.hunter,stand:$("#stand").value,date:localDateStr(st),start:st.toISOString(),end:en.toISOString(),hours,status:"done",counts:s.counts||{},buckTags:s.buckTags||[],notes:$("#notes").value.trim(),photo:s.photo||null,wx,manual:true});postHeadsUp($("#stand").value);S.form=null;toast(`Saved · ${hours} hrs`);isMember()?back():render();},
+   DB.put("sits",{id:s.id||undefined,hunter:$("#hunter")?.value||s.hunter,stand:$("#stand").value,date:localDateStr(st),start:st.toISOString(),end:en.toISOString(),hours,status:"done",counts:s.counts||{},buckTags:s.buckTags||[],rut:s.rut||[],notes:$("#notes").value.trim(),photo:s.photo||null,wx,manual:true});postHeadsUp($("#stand").value);S.form=null;toast(`Saved · ${hours} hrs`);isMember()?back():render();},
   discardSit:()=>{if(!confirm("Delete this sit? This can't be undone."))return;DB.del("sits",S.form.id);S.form=null;toast("Deleted");isMember()?tab("home"):render();},
   saveHarvest:()=>{readHarvestForm();const h=S.form;if(!h.hunter||!h.date)return toast("Need hunter and date");if(h.species==="deer"&&h.sex==="M")h.gbc=gbcCalc(h);if(h.sex==="M"){h.lactation="";h.dmapTag="";}if(h.species==="hog"){h.age="";h.lactation="";h.dmapTag="";h.points=null;h.spread=h.beam=h.circ=null;h.gbc=null;}
-   DB.put("harvests",h);const b=DB.col("bucks").find(x=>x.status!=="harvested"&&h.sex==="M"&&h.notes&&h.notes.toLowerCase().includes(x.name.toLowerCase()));if(b)DB.put("bucks",{id:b.id,status:"harvested"});
+   {const hw=harvestWx(h);if(hw)h.wx=hw;}DB.put("harvests",h);const b=DB.col("bucks").find(x=>x.status!=="harvested"&&h.sex==="M"&&h.notes&&h.notes.toLowerCase().includes(x.name.toLowerCase()));if(b)DB.put("bucks",{id:b.id,status:"harvested"});
    S.form=null;toast("Harvest saved");isMember()?tab("board"):nav("sit",{},false);},
   delHarvest:()=>{if(!confirm("Delete this harvest?"))return;DB.del("harvests",S.form.id);S.form=null;toast("Deleted");isMember()?tab("board"):nav("sit",{},false);},
   saveBuck:()=>{const b=S.form;b.name=$("#name").value.trim();b.points=$("#points").value||"";b.stand=$("#stand").value;if(!b.name)b.name=(b.points?b.points+"-pt":"Buck")+(b.stand?" · "+standName(b.stand):" · "+fmtDate(localDateStr()));b.notes=$("#notes").value.trim();DB.put("bucks",b);S.form=null;toast("Saved");back();},
@@ -1288,6 +1399,8 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-act]
   addMember:()=>{const n=$("#newMember").value.trim();if(!n)return;DB.put("members",{name:n,role:"member"});render();},
   toggleRole:()=>{const m=DB.get("members",id);DB.put("members",{id,role:m.role==="admin"?"member":"admin"});render();},
   rmMember:()=>{const m=DB.get("members",id);if(!confirm(`Remove ${m.name}? Their past logs stay.`))return;DB.put("members",{id,removed:true});render();},
+  standWinds:()=>{const st=DB.get("stands",id);const v=prompt(`Good winds for ${st.name}?\nType directions separated by commas, e.g.  N, NW, W\n(Leave blank to clear.)`,(st.winds||[]).join(", "));if(v==null)return;const ok=["N","NE","E","SE","S","SW","W","NW"];const w=[...new Set(v.toUpperCase().split(/[^A-Z]+/).filter(x=>ok.includes(x)))];DB.put("stands",{id,winds:w});toast(w.length?st.name+": "+w.join(", "):"Cleared");render();},
+  rutPeak:()=>{const cur=CFG().rutPeak||RUT_DEFAULT;const v=t.dataset.v||prompt("Average peak breeding date for the property (month-day, e.g. 12-05).\nDefault 12-05 comes from the south Arkansas fetal study.",cur);if(!v)return;const m=v.trim().match(/^(\d{1,2})[-/](\d{1,2})$/);if(!m)return toast("Use month-day, like 12-05");const md=pad(+m[1])+"-"+pad(+m[2]);DB.put("config",{id:"main",rutPeak:md});toast("Peak set to "+fmtDate("2026-"+md));render();},
   addStandAdmin:()=>{const n=$("#newStand").value.trim();if(!n)return;DB.put("stands",{name:n});render();},
   renameStand:()=>{const st=DB.get("stands",id);const n=prompt("Stand name",st.name);if(!n?.trim()||n.trim()===st.name)return;DB.put("stands",{id,name:n.trim()});toast("Renamed");render();},
   rmStand:()=>{const s=DB.get("stands",id);if(!confirm(`Remove ${s.name}? Past sits keep the name.`))return;DB.put("stands",{id,removed:true});render();},
