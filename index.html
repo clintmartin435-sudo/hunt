@@ -137,17 +137,20 @@ select{background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),l
 .moonglyph{width:64px;height:64px;border-radius:50%;margin:0 auto 6px;position:relative;overflow:hidden;background:#3A4A3F;box-shadow:inset 0 0 0 1px #4d5e51}
 .moonglyph i{position:absolute;inset:0;border-radius:50%;background:var(--bone)}
 .wind{display:inline-flex;align-items:center;gap:4px} .wind b{display:inline-block;transition:transform .2s}
-.days{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.day{background:var(--bg2);border-radius:12px;padding:10px 12px;font-size:13px} .day b{display:block;font-size:14px} .day .hl{font-size:16px;font-weight:800}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.day{background:var(--bg2);border-radius:12px;padding:8px 6px;font-size:12px;text-align:center;min-width:0} .day b{display:block;font-size:13px;white-space:nowrap} .day .hl{font-size:15px;font-weight:800} .day div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legal{color:var(--bone);font-weight:600}
+.todo .item{align-items:center} .donebtn{border:1px solid var(--moss);color:var(--bone);background:transparent;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px;white-space:nowrap} .done-row{opacity:.6} .done-row .t{text-decoration:line-through} details.more summary{cursor:pointer;list-style:none;padding:8px 0 2px;font-size:13px;color:var(--bone);font-weight:600} details.more summary::-webkit-details-marker{display:none}
 
 /* misc */
 .photo-wrap{margin-top:12px} .photo-wrap img{width:100%;border-radius:12px;display:block}
 .wall{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .wall .card{padding:0;overflow:hidden} .wall img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block} .wall .cap{padding:10px 12px;font-size:13px}
 .board{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stand-grp{margin-bottom:14px}.stand-h{display:flex;justify-content:space-between;align-items:baseline;margin:6px 2px 8px;font-weight:700;font-size:14px;color:var(--bone);border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:4px}
 .board .card{padding:0;overflow:hidden} .board img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--bg3)} .board .noimg{aspect-ratio:1;display:grid;place-items:center;font-size:44px;background:var(--bg3)}
 .board .cap{padding:10px 12px}
-.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:var(--bone);color:#1a1a12;padding:10px 16px;border-radius:20px;font-weight:700;font-size:14px;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);background:var(--bone);color:#1a1a12;padding:10px 16px;border-radius:20px;font-weight:700;font-size:14px;z-index:20;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:92vw;text-align:center;display:flex;align-items:center;gap:12px} .toast.hidden{display:none} .toast-undo{background:#1a1a12;color:var(--bone);border:0;border-radius:14px;padding:6px 14px;font-weight:800;font-size:14px}
 .banner{background:#3A2A12;border:1px solid #6b4a1b;color:#F0D9B0;border-radius:12px;padding:10px 14px;font-size:14px}
 .banner.green{background:#1d3324;border-color:#2f5a3a;color:#cfe8c9}
 .timer{font-size:44px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
@@ -314,7 +317,7 @@ const sum=(a,f)=>a.reduce((t,x)=>t+(Number(f?f(x):x)||0),0);
 const compass=d=>["N","NE","E","SE","S","SW","W","NW"][Math.round(((d%360)+360)%360/45)%8];
 const inSeason=d=>d>=CFG().seasonStart&&d<CFG().seasonEnd;
 const seasonOf=d=>{const y=+d.slice(0,4),m=+d.slice(5,7);return m>=7?`${y}-${String(y+1).slice(2)}`:`${y-1}-${String(y).slice(2)}`;};
-function toast(m,ms=2200){const t=$("#toast");t.textContent=m;t.classList.remove("hidden");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add("hidden"),ms);}
+function toast(m,ms=2200,undo){const t=$("#toast");t.textContent=m;if(undo){const b=document.createElement("button");b.className="toast-undo";b.textContent="Undo";b.onclick=e=>{e.stopPropagation();t.classList.add("hidden");undo();};t.appendChild(b);}t.classList.remove("hidden");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add("hidden"),ms);}
 function ampm(iso){const h=new Date(iso).getHours();return h<12?"AM":"PM";}
 
 /* texting: open the phone's Messages app with recipients + body filled in */
@@ -344,7 +347,7 @@ function moonGlyph(m){/* lit portion as a clip: crude but readable */const p=m.p
 /* weather — Open-Meteo, free, no key. Cached so it still shows in the stand. */
 const WX_KEY="altc_wx";
 async function fetchWeather(force){const c=JSON.parse(localStorage.getItem(WX_KEY)||"null");if(!force&&c&&Date.now()-c.at<45*60e3)return c;if(!navigator.onLine)return c;
- const {lat,lon}=CFG();const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,surface_pressure,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=${encodeURIComponent(CLUB.tz)}&forecast_days=4&past_days=1`;
+ const {lat,lon}=CFG();const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,wind_speed_10m,wind_direction_10m,surface_pressure,precipitation_probability,weather_code&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant,weather_code&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=${encodeURIComponent(CLUB.tz)}&forecast_days=6&past_days=1`;
  try{const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();const w={at:Date.now(),hourly:j.hourly,daily:j.daily};localStorage.setItem(WX_KEY,JSON.stringify(w));return w;}catch(e){return c;}}
 function wxAt(w,iso){if(!w?.hourly)return null;const t=new Date(iso);const key=localDateStr(t)+"T"+pad(t.getHours())+":00";const i=w.hourly.time.indexOf(key);if(i<0)return null;const h=w.hourly;
  return{temp:Math.round(h.temperature_2m[i]),wind:Math.round(h.wind_speed_10m[i]),windDeg:h.wind_direction_10m[i],windDir:compass(h.wind_direction_10m[i]),pressure:r2(h.surface_pressure[i]*0.02953),precip:h.precipitation_probability[i],code:h.weather_code[i]};}
@@ -529,7 +532,7 @@ async function render(){const v=$("#view");if(S.view!=="map")MAP.hide();if(!DB.r
  $("#topSub").textContent=`${CFG().season} season · ${ME.name} (${ME.role})`;$("#meBtn").textContent=ME.name.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();
  syncDot();
  renderTabs();
- const fn={map:vMap,mapImport:vMapImport,home:vHome,log:vLog,board:vBoard,trends:vTrends,more:vMore,sit:vSit,harvest:vHarvest,buck:vBuck,maint:vMaint,history:vHistory,settings:vSettings,export:vExport,dmap:vDmap,sitDetail:vSitDetail,harvestDetail:vHarvestDetail,bucks:vBuckList,maintList:vMaintList,members:vMembers,standsAdmin:vStandsAdmin,handbook:vHandbook,note:vNote,text:vText}[S.view]||vHome;
+ const fn={map:vMap,mapImport:vMapImport,home:vHome,log:vLog,board:vBoard,trends:vTrends,more:vMore,sit:vSit,harvest:vHarvest,buck:vBuck,maint:vMaint,history:vHistory,settings:vSettings,export:vExport,dmap:vDmap,sitDetail:vSitDetail,harvestDetail:vHarvestDetail,bucks:vBuckList,maintList:vMaintList,doneList:vDoneList,members:vMembers,standsAdmin:vStandsAdmin,handbook:vHandbook,note:vNote,text:vText}[S.view]||vHome;
  const tok=render.tok=(render.tok||0)+1;const html=await fn(S.params);if(tok!==render.tok)return;v.innerHTML=html;bindView(v);}
 function syncDot(){const dot=$("#syncDot");if(!dot)return;dot.style.color=DB.mode==="local"?"var(--ink3)":navigator.onLine?(DB.pending?"var(--orange)":"var(--moss)"):"var(--red)";dot.title=DB.mode==="local"?"This phone only (Firebase not set up)":navigator.onLine?(DB.pending?"Saving…":"Synced"):"Offline — will sync later";}
 const FORM_VIEWS=["sit","harvest","buck","maint","settings","members","standsAdmin","handbook","note","text","mapImport"];
@@ -549,12 +552,12 @@ async function vHome(){WX=await fetchWeather();const now=new Date(),cur=wxAt(WX,
  return `
  <div class="now">
   <div>${cur?`<div class="temp num">${cur.temp}°</div>
-   <div class="cond"><span class="wind">Wind ${cur.windDir} ${cur.wind} <b style="transform:rotate(${cur.windDeg+180}deg)">↑</b></span><span>${cur.pressure.toFixed(2)} in${tr?" · "+tr:""}</span><span>${cur.precip}% rain</span>${today>=0?`<span>↑ ${fmtTime(d.sunrise[today])} · ↓ ${fmtTime(d.sunset[today])}</span>`:""}</div>`
+   <div class="cond"><span class="wind">Wind ${cur.windDir} ${cur.wind} <b style="transform:rotate(${cur.windDeg+180}deg)">↑</b></span><span>${cur.pressure.toFixed(2)} in${tr?" · "+tr:""}</span><span>${cur.precip}% rain</span>${today>=0?`<span class="legal">🎯 Legal ${fmtTime(new Date(+new Date(d.sunrise[today])-30*6e4))} – ${fmtTime(new Date(+new Date(d.sunset[today])+30*6e4))}</span>`:""}</div>`
    :`<div class="temp" style="font-size:22px">No forecast yet</div><div class="cond muted">Connect once and it'll load for the club.</div>`}
    <div class="tiny faint" style="margin-top:8px">${WX?"Forecast for the club · updated "+fmtTime(new Date(WX.at)):""}${WX&&!navigator.onLine?" · offline":""}</div></div>
   <div class="moon">${moonGlyph(m)}<div class="small">${m.name}</div><div class="tiny muted">${m.illum}% lit</div></div>
  </div>
- ${d&&today>=0?`<div class="days">${[1,2,3].map(i=>{const j=today+i;if(j>=d.time.length)return"";return`<div class="day"><b>${new Date(d.time[j]+"T12:00").toLocaleDateString("en-US",{weekday:"short"})} ${wxIcon(d.weather_code[j])}</b><span class="hl num">${Math.round(d.temperature_2m_max[j])}°</span> <span class="muted num">${Math.round(d.temperature_2m_min[j])}°</span><div class="muted">${compass(d.wind_speed_10m_max[j]?d.wind_direction_10m_dominant[j]:0)} ${Math.round(d.wind_speed_10m_max[j])} mph · ${d.precipitation_probability_max[j]}%</div></div>`;}).join("")}</div>`:""}
+ ${d&&today>=0?`<div class="days">${[1,2,3,4,5].map(i=>{const j=today+i;if(j>=d.time.length)return"";const lg=`${fmtTime(new Date(+new Date(d.sunrise[j])-30*6e4)).replace(/ ?AM/,"")}–${fmtTime(new Date(+new Date(d.sunset[j])+30*6e4)).replace(/ ?PM/,"")}`;return`<div class="day"><b>${new Date(d.time[j]+"T12:00").toLocaleDateString("en-US",{weekday:"short"})} ${wxIcon(d.weather_code[j])}</b><span class="hl num">${Math.round(d.temperature_2m_max[j])}°</span><span class="muted num"> ${Math.round(d.temperature_2m_min[j])}°</span><div class="muted">${compass(d.wind_speed_10m_max[j]?d.wind_direction_10m_dominant[j]:0)} ${Math.round(d.wind_speed_10m_max[j])}</div><div class="muted">${d.precipitation_probability_max[j]}% rain</div></div>`;}).join("")}</div><div class="tiny faint" style="margin-top:6px">Wind in mph. Legal shooting hours: 30 min before sunrise to 30 min after sunset.</div>`:""}
  <div style="margin-top:14px">${mine?`<button class="btn primary big" data-act="nav" data-view="sit">In the stand at ${esc(standName(mine.stand))} · ${sitClock(mine)}</button>`:`<button class="btn primary big" data-act="nav" data-view="sit">Start a sit</button>`}</div>
  <div class="btnrow" style="margin-top:10px"><button class="btn ghost" data-act="nav" data-view="text">💬 Text the group</button><button class="btn ghost" data-act="nav" data-view="note">Post a heads-up</button></div>
  ${rutCard()}
@@ -584,17 +587,35 @@ async function vHome(){WX=await fetchWeather();const now=new Date(),cur=wxAt(WX,
 
  <div class="sec-h"><h2>Hot stands, last 30 days</h2><button class="act" data-tab="trends">All trends</button></div>
  <div class="card">${ss.length?ss.map(x=>`<div class="brow"><span class="l">${esc(x.name)}</span><div class="bar"><i style="width:${Math.round(x.deerHr/mx*100)}%"></i></div><span class="v">${x.deerHr}</span></div>`).join("")+`<div class="tiny muted" style="margin-top:6px">Deer seen per hour · ${recent.length} sits</div>`:`<p class="muted small">Log a few sits and this fills in — deer per hour by stand.</p>`}</div>
- ${open.length?`<div class="card flat" style="margin-top:12px"><div class="row between"><b>${open.length} stand${open.length>1?"s":""} need${open.length>1?"":"s"} attention</b><button class="act" data-act="nav" data-view="maintList">See list</button></div><div class="small muted">${open.slice(0,3).map(x=>esc(standName(x.stand))+": "+esc(x.type)).join(" · ")}</div></div>`:""}
+
  <div class="tiny faint" style="margin-top:20px">Ledger, jawbones and observation sheets are due ${CLUB.submitBy}. <button class="act" data-act="nav" data-view="dmap" style="color:var(--bone)">DMAP rules</button></div>`;}
 function guestBoard(){if(isMember())return"";const bs=[...DB.col("bucks")].filter(b=>b.status==="shooter"||b.status==="pass");const T=CFG().targets;
  return`<div class="card" style="margin:12px 0"><h3>Before you shoot</h3><p class="small" style="margin-top:6px">Does: yes please — the club is trying to take ${T.does} this year. Bucks: 3.5+ years old and two of three — inside spread 15", main beam 18", beam circumference 3.5". When in doubt, let him walk.</p>
- ${bs.length?`<div class="board" style="margin-top:12px">${bs.map(b=>`<div class="card" style="background:var(--bg3)">${b.photo?`<img src="${b.photo}" alt="">`:`<div class="noimg">🦌</div>`}<div class="cap"><div class="row between"><b>${esc(b.name)}</b><span class="pill ${b.status}">${b.status==="pass"?"Don't shoot":"Shooter"}</span></div><div class="tiny muted">${b.points?b.points+" pt · ":""}${b.stand?esc(standName(b.stand)):""}</div></div></div>`).join("")}</div>`:""}</div>`;}
-function standNotesHtml(standId){const ns=openNotes().filter(n=>!n.stand||n.stand===standId);if(!ns.length)return"";return`<div class="banner" style="margin-top:12px"><b>Heads up</b>${ns.map(n=>`<div style="margin-top:4px">${n.stand?"":"<span class='tiny'>Property · </span>"}${esc(n.text)} <span class="tiny" style="opacity:.75">— ${esc(n.by)}, ${fmtDate(n.at)}</span></div>`).join("")}</div>`;}
-function noteRow(n){return`<div class="item" style="align-items:flex-start"><div class="grow"><div class="t">${esc(standName(n.stand))}</div><div>${esc(n.text)}</div><div class="s">${esc(n.by)} · ${fmtDate(n.at)}</div></div><button class="btn sm ghost" data-act="clearNote" data-id="${n.id}">Clear</button></div>`;}
-function headsUpBlock(){const ns=openNotes();return`<div class="sec-h"><h2>Heads up before you go</h2><button class="act" data-act="nav" data-view="note">Post one</button></div>
- ${ns.length?`<div class="card list">${ns.slice(0,8).map(noteRow).join("")}${ns.length>8?`<div class="tiny muted" style="padding-top:8px">${ns.length-8} more — clear the old ones as they get handled.</div>`:""}</div>`:`<div class="card flat small muted">Nothing posted. Feeder out of corn, wasps in a stand, does stacked up somewhere — post it here so the next hunter knows.</div>`}`;}
+ ${bs.length?`<div style="margin-top:12px">${byStand(bs,b=>`<div class="card" style="background:var(--bg3)">${b.photo?`<img src="${b.photo}" alt="">`:`<div class="noimg">🦌</div>`}<div class="cap"><div class="row between"><b>${esc(b.name)}</b><span class="pill ${b.status}">${b.status==="pass"?"Don't shoot":"Shooter"}</span></div><div class="tiny muted">${b.points?b.points+" pt · ":""}${b.stand?esc(standName(b.stand)):""}</div></div></div>`)}</div>`:""}</div>`;}
+function standNotesHtml(standId){const ns=[...openNotes().filter(n=>!n.stand||n.stand===standId),...DB.col("maint").filter(m=>m.needsAttention&&!m.resolved&&m.stand===standId).map(m=>({stand:m.stand,text:m.type+(m.notes?" — "+m.notes:""),by:m.by,at:m.updatedAt||m.date}))];if(!ns.length)return"";return`<div class="banner" style="margin-top:12px"><b>Heads up</b>${ns.map(n=>`<div style="margin-top:4px">${n.stand?"":"<span class='tiny'>Property · </span>"}${esc(n.text)} <span class="tiny" style="opacity:.75">— ${esc(n.by)}, ${fmtDate(n.at)}</span></div>`).join("")}</div>`;}
+function todoItems(){const ns=openNotes().map(n=>({k:"note",id:n.id,stand:n.stand,text:n.text,by:n.by,at:n.at||""}));
+ const ms=DB.col("maint").filter(x=>x.needsAttention&&!x.resolved).map(m=>({k:"maint",id:m.id,stand:m.stand,text:m.type+(m.notes?" — "+m.notes:""),by:m.by,at:m.updatedAt||m.date||""}));
+ return[...ns,...ms].sort((a,b)=>b.at.localeCompare(a.at));}
+function doneItems(days=3){const cut=Date.now()-days*864e5;
+ const ns=DB.col("notes").filter(n=>n.cleared&&n.clearedAt&&+new Date(n.clearedAt)>cut).map(n=>({k:"note",id:n.id,stand:n.stand,text:n.text,who:n.clearedBy,at:n.clearedAt}));
+ const ms=DB.col("maint").filter(m=>m.needsAttention&&m.resolved&&m.resolvedAt&&+new Date(m.resolvedAt)>cut).map(m=>({k:"maint",id:m.id,stand:m.stand,text:m.type+(m.notes?" — "+m.notes:""),who:m.resolvedBy,at:m.resolvedAt}));
+ return[...ns,...ms].sort((a,b)=>b.at.localeCompare(a.at));}
+function todoRow(x){return`<div class="item"><div class="grow"><div class="t">${x.stand?esc(standName(x.stand)):"Whole property"}</div><div>${esc(x.text)}</div><div class="s">${esc(x.by||"")}${x.at?" · "+fmtDate(x.at):""}</div></div><button class="donebtn" data-act="doneItem" data-k="${x.k}" data-id="${x.id}">✓ Done</button></div>`;}
+function doneRow(x){return`<div class="item done-row"><div class="grow"><div class="t">✓ ${x.stand?esc(standName(x.stand)):"Whole property"} · ${esc(x.text)}</div><div class="s">Done by ${esc(x.who||"someone")} · ${fmtDate(x.at)}</div></div><button class="btn sm ghost" data-act="undoItem" data-k="${x.k}" data-id="${x.id}">Undo</button></div>`;}
+function undoDone(k,id){if(k==="maint")DB.put("maint",{id,resolved:false,resolvedBy:null,resolvedAt:null});else DB.put("notes",{id,cleared:false,clearedBy:null,clearedAt:null});toast("Back on the list");render();}
+async function vDoneList(){const d=doneItems(14);return`${backBtn()}<h1 style="margin:8px 0 4px">Recently marked done</h1><p class="muted small">Last 2 weeks. Somebody tap Done by mistake? Hit Undo and it goes back on everyone's list.</p><div class="card list" style="margin-top:12px">${d.length?d.map(doneRow).join(""):`<p class="muted small">Nothing marked done lately.</p>`}</div>`;}
+function noteRow(n){return todoRow({k:"note",id:n.id,stand:n.stand,text:n.text,by:n.by,at:n.at});}
+function headsUpBlock(){const t=todoItems(),SHOW=3;
+ return`<div class="sec-h"><h2>Before you go${t.length?` <span class="pill warn" style="font-size:12px;vertical-align:middle">${t.length} open</span>`:""}</h2><button class="act" data-act="nav" data-view="note">Post one</button></div>
+ <div class="card list todo">${t.length?t.slice(0,SHOW).map(todoRow).join("")+(t.length>SHOW?`<details class="more"><summary>Show ${t.length-SHOW} more</summary>${t.slice(SHOW).map(todoRow).join("")}</details>`:""):`<div class="small muted">All clear — nothing open. Feeder out of corn, wasps in a stand, a strap that needs fixing? Post it so the next hunter knows.</div>`}</div>`;}
 function sitClock(s){const ms=Date.now()-new Date(s.start);const h=Math.floor(ms/36e5),mn=Math.floor(ms%36e5/6e4);return`${h}:${pad(mn)}`;}
 function buckCard(b){return`<div class="card" data-act="nav" data-view="buck" data-id="${b.id}">${b.photo?`<img src="${b.photo}" alt="">`:`<div class="noimg">🦌</div>`}<div class="cap"><div class="row between"><b>${esc(b.name)}</b><span class="pill ${b.status}">${b.status==="pass"?"Let walk":b.status}</span></div><div class="tiny muted">${b.points?b.points+" pt · ":""}${lastSeen(b)}</div></div></div>`;}
+function buckStand(b){if(b.stand)return b.stand;const s=DB.col("sits").filter(x=>x.buckTags?.includes(b.id)).sort((a,c)=>c.date.localeCompare(a.date))[0];return s?.stand||"";}
+const BUCK_ORDER=["shooter","pass","watching","harvested"];
+function byStand(bs,card,style=""){if(!bs.length)return"";const g=new Map();bs.forEach(b=>{const k=buckStand(b);if(!g.has(k))g.set(k,[]);g.get(k).push(b);});
+ const keys=[...g.keys()].sort((a,c)=>!a?1:!c?-1:standName(a).localeCompare(standName(c)));
+ return keys.map(k=>{const list=g.get(k).sort((a,c)=>BUCK_ORDER.indexOf(a.status)-BUCK_ORDER.indexOf(c.status));
+  return`<div class="stand-grp"${style}><div class="stand-h"><span>📍 ${k?esc(standName(k)):"Stand not set"}</span><span class="tiny faint">${list.length} buck${list.length>1?"s":""}</span></div><div class="board">${list.map(card).join("")}</div></div>`;}).join("");}
 function lastSeen(b){const s=DB.col("sits").filter(x=>x.buckTags?.includes(b.id)).sort((a,c)=>c.date.localeCompare(a.date))[0];return s?`Seen ${fmtDate(s.date)} · ${standName(s.stand)}`:(b.stand?`First at ${standName(b.stand)}`:"Not tagged in a sit yet");}
 
 /* ---- LOG hub ---- */
@@ -709,7 +730,7 @@ async function vText(p){const key="text:"+(p.to||"all");let t;if(S.fk===key)t=S.
  <button class="btn primary big" style="margin-top:16px" data-act="sendText">Open in Messages</button>
  <p class="tiny faint" style="margin-top:10px">One text to several people opens as a group message. iPhone caps groups around 30; Android varies by phone.</p>`;}
 async function vBuckList(){const bs=[...DB.col("bucks")].sort((a,b)=>["shooter","pass","watching","harvested"].indexOf(a.status)-["shooter","pass","watching","harvested"].indexOf(b.status));
- return`${backBtn()}<div class="row between" style="margin:8px 0 12px"><h1>Watch list</h1><button class="btn sm primary" data-act="nav" data-view="buck">Add buck</button></div>${bs.length?`<div class="board">${bs.map(buckCard).join("")}</div>`:`<p class="muted">Nothing yet.</p>`}`;}
+ return`${backBtn()}<div class="row between" style="margin:8px 0 12px"><h1>Watch list</h1><button class="btn sm primary" data-act="nav" data-view="buck">Add buck</button></div>${bs.length?byStand(bs,buckCard):`<p class="muted">Nothing yet.</p>`}`;}
 
 /* ---- MAINTENANCE ---- */
 async function vMaint(p){const key="maint:"+(p.id||"new");let m;if(S.fk===key)m=S.form;else{m=p.id?{...DB.get("maint",p.id)}:{stand:"",date:localDateStr(),by:ME.name,type:MAINT_TYPES[0],notes:"",needsAttention:false};S.form=m;S.fk=key;}
@@ -718,7 +739,7 @@ async function vMaint(p){const key="maint:"+(p.id||"new");let m;if(S.fk===key)m=
  <div class="grid2"><label class="field"><span>Date</span><input type="date" id="date" value="${m.date}"></label><label class="field"><span>Who</span><select id="by">${members().map(x=>`<option ${x.name===m.by?"selected":""}>${esc(x.name)}</option>`).join("")}</select></label></div>
  <div class="field"><span>What</span><div class="chips">${MAINT_TYPES.map(t=>`<button class="chip ${m.type===t?"on":""}" data-set="type" data-v="${esc(t)}">${esc(t)}</button>`).join("")}</div></div>
  <label class="field"><span>Notes</span><textarea id="notes" placeholder="Feeder at 50%, strap frayed, camera card pulled…">${esc(m.notes||"")}</textarea></label>
- <label class="check"><input type="checkbox" id="needs" ${m.needsAttention?"checked":""}> <span>Still needs attention (shows on Home until resolved)</span></label>
+ <label class="check"><input type="checkbox" id="needs" ${m.needsAttention?"checked":""}> <span>Still needs attention (shows on Home until someone taps ✓ Done)</span></label>
  ${m.needsAttention&&p.id?`<label class="check"><input type="checkbox" id="resolved" ${m.resolved?"checked":""}> <span>Resolved</span></label>`:""}
  <div class="stack" style="margin-top:20px"><button class="btn primary big" data-act="saveMaint">Save</button>${p.id?`<button class="btn danger wide" data-act="delMaint">Delete</button>`:""}</div>`;}
 async function vMaintList(){const ms=[...DB.col("maint")].sort((a,b)=>b.date.localeCompare(a.date));
@@ -728,7 +749,7 @@ async function vMaintList(){const ms=[...DB.col("maint")].sort((a,b)=>b.date.loc
 async function vBoard(){const bs=[...DB.col("bucks")].filter(b=>b.status!=="harvested").sort((a,b)=>["shooter","pass","watching"].indexOf(a.status)-["shooter","pass","watching"].indexOf(b.status));
  const hs=[...DB.col("harvests")].filter(h=>h.photo).sort((a,b)=>b.date.localeCompare(a.date));
  return`<div class="sec-h" style="margin-top:8px"><h2 style="font-size:22px">Watch list</h2><button class="act" data-act="nav" data-view="buck">Add buck</button></div>
- ${bs.length?`<div class="board">${bs.map(buckCard).join("")}</div>`:`<div class="card flat muted small">Post trail cam photos here and mark each buck Shooter, Let him walk, or Watching.</div>`}
+ ${bs.length?byStand(bs,buckCard):`<div class="card flat muted small">Post trail cam photos here and mark each buck Shooter, Let him walk, or Watching.</div>`}
  <div class="sec-h"><h2 style="font-size:22px">${CFG().season} wall</h2><button class="act" data-act="nav" data-view="harvest">Log harvest</button></div>
  ${hs.length?`<div class="wall">${hs.map(h=>`<div class="card" data-act="nav" data-view="harvestDetail" data-id="${h.id}"><img src="${h.photo}" alt=""><div class="cap"><b>${esc(h.hunter)}</b><div class="muted">${h.species==="hog"?(h.sex==="M"?"Boar":"Hog"):(h.sex==="M"?(h.points?h.points+"-pt buck":"Buck"):"Doe")} · ${fmtDate(h.date)}${h.stand?" · "+esc(standName(h.stand)):""}</div></div></div>`).join("")}</div>`:`<div class="card flat muted small">Harvest photos show up here. Add one when you log a harvest.</div>`}`;}
 
@@ -792,7 +813,8 @@ async function vTrends(){const all=seasonSits();let sits=all;const f=S.params.f|
 async function vMore(){return`<h1 style="margin:8px 0 14px">More</h1><div class="card list">
  <div class="item" data-act="nav" data-view="history"><div class="grow"><div class="t">Sit &amp; harvest history</div><div class="s">Everything logged, newest first</div></div><span>›</span></div>
  <div class="item" data-act="nav" data-view="bucks"><div class="grow"><div class="t">Watch list</div><div class="s">All bucks, including harvested</div></div><span>›</span></div>
- <div class="item" data-act="nav" data-view="maintList"><div class="grow"><div class="t">Maintenance log</div><div class="s">Feeders, cameras, stand repairs</div></div><span>›</span></div>
+ <div class="item" data-act="nav" data-view="doneList"><div class="grow"><div class="t">Recently marked done</div><div class="s">Undo anything checked off by mistake</div></div><span>›</span></div>
+<div class="item" data-act="nav" data-view="maintList"><div class="grow"><div class="t">Maintenance log</div><div class="s">Feeders, cameras, stand repairs</div></div><span>›</span></div>
  <div class="item" data-act="nav" data-view="dmap"><div class="grow"><div class="t">DMAP rules &amp; deadlines</div><div class="s">Buck criteria, tags, phone numbers</div></div><span>›</span></div>
  ${isAdmin()?`<div class="item" data-act="nav" data-view="export"><div class="grow"><div class="t">Export for AGFC</div><div class="s">Observation survey and data ledger</div></div><span>›</span></div>
  <div class="item" data-act="nav" data-view="settings"><div class="grow"><div class="t">Admin settings</div><div class="s">Members, stands, codes, targets</div></div><span>›</span></div>
@@ -1364,7 +1386,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-act]
   delHarvest:()=>{if(!confirm("Delete this harvest?"))return;DB.del("harvests",S.form.id);S.form=null;toast("Deleted");isMember()?tab("board"):nav("sit",{},false);},
   saveBuck:()=>{const b=S.form;b.name=$("#name").value.trim();b.points=$("#points").value||"";b.stand=$("#stand").value;if(!b.name)b.name=(b.points?b.points+"-pt":"Buck")+(b.stand?" · "+standName(b.stand):" · "+fmtDate(localDateStr()));b.notes=$("#notes").value.trim();DB.put("bucks",b);S.form=null;toast("Saved");back();},
   delBuck:()=>{if(!confirm("Remove this buck from the list?"))return;DB.del("bucks",S.form.id);S.form=null;back();},
-  saveMaint:()=>{const m=S.form;m.stand=$("#stand").value;m.date=$("#date").value;m.by=$("#by").value;m.notes=$("#notes").value.trim();m.needsAttention=$("#needs").checked;m.resolved=$("#resolved")?.checked||false;DB.put("maint",m);S.form=null;toast("Saved");back();},
+  saveMaint:()=>{const m=S.form;m.stand=$("#stand").value;m.date=$("#date").value;m.by=$("#by").value;m.notes=$("#notes").value.trim();m.needsAttention=$("#needs").checked;m.resolved=$("#resolved")?.checked||false;if(m.resolved&&!m.resolvedAt){m.resolvedBy=ME.name;m.resolvedAt=new Date().toISOString();}if(!m.resolved){m.resolvedBy=null;m.resolvedAt=null;}DB.put("maint",m);S.form=null;toast("Saved");back();},
   delMaint:()=>{if(!confirm("Delete?"))return;DB.del("maint",S.form.id);S.form=null;back();},
   exObs:()=>shareFile(`ALTHC_observations_${CFG().season}.csv`,obsCSV(seasonSits())),
   exLedger:()=>shareFile(`ALTHC_ledger_${CFG().season}.csv`,ledgerCSV(seasonHarvests())),
@@ -1382,6 +1404,8 @@ document.addEventListener("click",async e=>{const t=e.target.closest("[data-act]
   editPhone:()=>{const m=DB.get("members",id);const ph=prompt(`Cell number for ${m.name}`,m.phone||"");if(ph==null)return;DB.put("members",{id,phone:ph.trim()});render();},
   saveNote:()=>{const t=$("#text").value.trim();if(!t)return toast("Type the heads-up first");const st=$("#stand").value;DB.put("notes",{stand:st,text:t,by:ME.name,at:new Date().toISOString()});S.form=null;toast("Posted");
    if(isMember()&&withPhone().length&&confirm("Posted. Also text it to the group?"))nav("text",{body:`Heads up${st?" at "+standName(st):""}: ${t} — ${ME.name}`},false);else isMember()?back():render();},
+  doneItem:()=>{const k=t.dataset.k,w={by:ME.name,at:new Date().toISOString()};if(k==="maint")DB.put("maint",{id,resolved:true,resolvedBy:w.by,resolvedAt:w.at});else DB.put("notes",{id,cleared:true,clearedBy:w.by,clearedAt:w.at});const k2=k,id2=id;toast("Marked done",8000,()=>{undoDone(k2,id2);});render();},
+  undoItem:()=>{undoDone(t.dataset.k,id);},
   clearNote:()=>{DB.put("notes",{id,cleared:true,clearedBy:ME.name,clearedAt:new Date().toISOString()});toast("Cleared");render();},
   renameMember:()=>{const m=DB.get("members",id);const n=prompt("Name as it should appear",m.name);if(!n||!n.trim()||n.trim()===m.name)return;const nn=n.trim(),old=m.name;DB.put("members",{id,name:nn});
    for(const c of ["sits","harvests"])DB.col(c).filter(x=>x.hunter===old).forEach(x=>DB.put(c,{id:x.id,hunter:nn}));for(const c of ["maint","notes"])DB.col(c).filter(x=>x.by===old).forEach(x=>DB.put(c,{id:x.id,by:nn}));DB.col("bucks").filter(x=>x.addedBy===old).forEach(x=>DB.put("bucks",{id:x.id,addedBy:nn}));

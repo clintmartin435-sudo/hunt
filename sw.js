@@ -1,5 +1,5 @@
 /* Offline shell for the ALT hunt club app. Bump CACHE when you change index.html. */
-const CACHE = "althc-v6";
+const CACHE = "althc-v9";
 const TILES = "althc-tiles-v1"; // saved map pieces — kept across app updates
 const SHELL = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
